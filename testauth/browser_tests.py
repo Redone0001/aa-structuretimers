@@ -117,12 +117,13 @@ class BrowserTests(StaticLiveServerTestCase):
                 runpy.run_path(str(SCRIPTS / "seed_regional_map.py"))
 
             def run_browser(name):
-                subprocess.run(
-                    ["node", str(SCRIPTS / (name + ".cjs"))],
-                    env={**os.environ, **environment},
-                    check=True,
-                    timeout=150,
-                )
+                with self.subTest(scenario=name):
+                    subprocess.run(
+                        ["node", str(SCRIPTS / (name + ".cjs"))],
+                        env={**os.environ, **environment},
+                        check=True,
+                        timeout=150,
+                    )
 
             run_browser("regional_map")
             run_browser("map_preferences")

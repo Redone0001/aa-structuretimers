@@ -20,6 +20,7 @@ const cookies = JSON.parse(fs.readFileSync(process.env.MAP_SESSION_FILE || '/tmp
         value => document.querySelector('#st-map-status').textContent.includes(value), text
     );
     await page.goto(base + '/structuretimers/?tab=preliminary');
+    await page.locator('#tbl_manage_recon_filterSelect12').waitFor();
     await map('toggle').click();
     await status('3 match');
     assert.equal(await map('region').locator('option').count(), 2);
@@ -32,8 +33,17 @@ const cookies = JSON.parse(fs.readFileSync(process.env.MAP_SESSION_FILE || '/tmp
     await map('labels').check();
     await map('zoom-in').click();
     const viewport = await page.locator('.st-system-map').getAttribute('viewBox');
+    // Saving is debounced. Geography can finish before the saved zoom is applied.
+    await page.waitForFunction(expected => {
+        const saved = window.StructureMapPreferences.load('st_regional_map');
+        const box = saved.viewport;
+        return saved.region === '10008000' && box &&
+            [box.x, box.y, box.width, box.height].join(' ') === expected;
+    }, viewport);
     await page.reload();
     await status('1 systems');
+    await page.waitForFunction(expected =>
+        document.querySelector('.st-system-map')?.getAttribute('viewBox') === expected, viewport);
     assert.ok(await map('collapse').isVisible());
     assert.equal(await map('region').inputValue(), '10008000');
     assert.equal(await map('spacing').inputValue(), '1.6');
