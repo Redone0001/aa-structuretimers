@@ -19,6 +19,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: JavaScript unit tests
+        run: node --test structuretimers/tests/js/*.cjs
+
       - name: Run pre-commit
         uses: pre-commit/action@v3.0.1
 
@@ -83,7 +86,7 @@ jobs:
           slug: AllianceAuth-Apps/aa-structuretimers
 
   coexist:
-    name: Legacy app coexistence and copy migration
+    name: StratCom transfer and aa-structures notifications
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -93,10 +96,10 @@ jobs:
       - uses: shogo82148/actions-setup-redis@v1
         with:
           redis-version: latest
-      - name: Test both independent apps
+      - name: Test notification delivery and upgrades
         run: |
           pip install tox
-          tox -e coexist-sde02,coexist-sde20,upstream
+          tox -e coexist-sde02,coexist-sde20,structures
 
   deployment-ready:
     name: deployment-ready

@@ -1,130 +1,65 @@
-# AA StratCom
+# Structure Timers
 
-Operations, structure intelligence, recon campaigns and timers for Alliance Auth.
+This fork of `aa-structuretimers` includes StratCom’s operations, recon campaigns,
+regional battle map, Discord boards and timer federation. The Python package,
+Django app label and URL namespace are `structuretimers` again. The board is at
+`/structuretimers/`.
 
-## Upgrade to independent AA StratCom
+## Upgrade to 4.2
 
-AA StratCom 4.1 is a separate app: Python/Django label `aa_stratcom`, database
-`aa_stratcom_*`, permissions `aa_stratcom.*`, URLs `/aa_stratcom/`, and Celery
-`aa_stratcom.tasks.*`. It can run alongside the real `structuretimers` app and
-Alliance Auth's built-in `allianceauth.timerboard`. It no longer supplies a
-`structuretimers` Python package or aliases the old app.
+Back up your database, configuration and environment. Stop Auth web processes,
+Celery workers and Beat before changing packages or copying data.
 
-Back up the database, activate your Auth venv, and stop the web/Celery services
-while upgrading and copying. If you installed the earlier 4.0 compatibility
-rename, uninstall it first to remove its shim. Restore the independent legacy fork with its 3.5.1 SDE maintenance release,
-based on the last commit before the rename. The existing `structuretimers_*`
-tables, permissions, and migration records retain their identity:
+- **Existing Structure Timers or the 4.0 compatibility rename** uses the original
+  `structuretimers_*` tables. Keep those tables, migrations and permissions.
+  If you installed the 4.0 shim, uninstall `aa-stratcom` **before** reinstalling
+  this fork. Follow [installation](#installation) and run normal migrations.
+  No import or migration reset is required.
+- **Independent StratCom 4.1** uses `aa_stratcom_*` tables. Replace
+  `"aa_stratcom"` in `INSTALLED_APPS` with `"structuretimers"` and install this
+  fork. Keep the source tables and their Auth permissions until verified.
+  Run the copy below after migrations and before restarting services.
+- **Both boards already contain data**. This version upgrades the existing
+  Structure Timers board in place. The copy refuses to combine nonempty boards
+  because unrelated records can have the same IDs. Keep the separate StratCom
+  data and reconcile those records before retiring that board.
 
-```bash
-python -m pip uninstall -y aa-stratcom
-python -m pip install --force-reinstall --no-deps --no-cache-dir \
-  "aa-structuretimers @ git+https://github.com/Redone0001/aa-structuretimers.git@e6f460e9235cf42a366cb5d65f2f1c5098ce8896"
-python -m pip install --force-reinstall --no-deps --no-cache-dir \
-  "aa-stratcom @ git+https://github.com/Redone0001/aa-structuretimers.git@aahz/vision-rework"
-```
+Keep one set of `structuretimers.*` Celery schedules. Move custom
+`AA_STRATCOM_*` settings to the corresponding `STRUCTURETIMERS_*` names
+(the avatar setting is `STRUCTURETIMER_NOTIFICATION_SET_AVATAR`). Update
+`APPS_WITH_PUBLIC_VIEWS` and federation endpoints if used. If your aa-structures
+fork sets `STRUCTURES_COMMUNITY_TIMER_DESTINATION`, use `"structuretimers"`
+or remove the override. Stock aa-structures discovers the app automatically.
+Only newly processed notifications produce timers.
 
-If you already have an original `aa-structuretimers` installation and never
-installed the 4.0 rename, keep that installed version; only install aa-stratcom.
-Do not install the current branch under the old distribution name.
+### Copy an independent StratCom 4.1 board
 
-In the existing `INSTALLED_APPS` list in `local.py`, keep/add each app once:
-
-```python
-INSTALLED_APPS += [
-    "structuretimers",  # The real old app, from its own distribution
-    "aa_stratcom",     # Independent StratCom
-]
-```
-
-Keep `allianceauth.timerboard` too if you use the built-in timerboard. Keep old
-`STRUCTURETIMERS_*` settings and `structuretimers.*` Celery entries for the old app.
-Configure StratCom separately with `AA_STRATCOM_*` settings and `aa_stratcom.*`
-tasks (installation step 3). Do not rename the old schedules: both apps need their
-own jobs. Copy any custom notification/retention settings to their StratCom
-counterparts explicitly before restarting workers.
-
-Create the new schema, then copy legacy data into **empty StratCom tables**:
+The source app can be uninstalled. The command reads its tables in the same
+database. Check the dry-run counts first. Include expired records to keep
+scheduled history, or omit `--include-expired` for current and future timers.
 
 ```bash
 python manage.py migrate
-python manage.py stratcom_import_structuretimers --dry-run
-python manage.py stratcom_import_structuretimers
+python manage.py structuretimers_import_stratcom --include-expired --dry-run
+python manage.py structuretimers_import_stratcom --include-expired
 python manage.py collectstatic --noinput
+python manage.py check
 python -m pip check
 ```
 
-The copy retains original IDs, relationships, selected timers, structure
-history, operations/roles/participants, configuration, and available legacy tables.
-Expired scheduled timers are excluded by default; use `--include-expired` for
-historical schedules, or `--recon-only` for just the Database. It adds corresponding StratCom permissions to users/groups without removing their
-old grants. Source tables and migration records are never rewritten or deleted.
-A completion marker makes reruns a no-op; this is a one-time snapshot, not ongoing
-synchronization. A nonempty target is rejected rather than overwritten. Dry runs
-and failed copies roll back the target changes and permission grants. Stop both
-apps' workers and web processes during the copy to prevent concurrent edits.
-Older releases with no Structure table get separate Database records derived from
-their timers. Shared Auth users, EVE data and ESI tokens remain shared dependencies.
+The copy preserves IDs, links, operations, recon, privacy and matching user and
+group permission grants. It leaves the source intact. A completed copy is
+idempotent. Dry runs and errors roll back the target changes. To copy just the
+Database, use `--recon-only` instead of `--include-expired`. The additional
+`--replace-structuretimers-data` option **deletes all target app data** before
+a recon-only reimport. Never use that option to combine boards.
 
-Copied notification rules, webhooks, Discord boards and federation connections
-start **disabled** to prevent duplicate posts and conflicting edits to the old
-board's messages. Copied Discord message IDs are retained as `legacy_message_id`;
-StratCom creates its own messages when enabled instead of editing the originals. Review them in StratCom admin before enabling. StratCom gets a
-fresh federation instance UUID and starts writable; configure its master/replica
-relationship separately. Reissue receiving keys for the new endpoint; re-enter
-outbound credentials using StratCom's own encryption setting. Their encrypted
-source records and audit history remain in the copied tables. See
-[Timer sharing](docs/timer-sync.md). Restart your Auth web, Celery worker and Beat
-services after configuration and the copy are complete.
-
-`--no-deps` preserves your existing dependency versions. Install any missing
-requirements individually rather than upgrading the entire Auth environment.
-The optional import from the built-in timerboard remains
-`stratcom_import_timerboard`; run it only if you also want those separate records.
-
-## Clean import from the original structuretimers app
-
-The upstream AllianceAuth-Apps app stores recon as `Timer.timer_type = "PL"`.
-Use `--recon-only` to import only those preliminary records into StratCom's
-Database. Dated expired and future timers are excluded in this mode. Newer forks
-that have a separate Structure table copy those Database records as recon too.
-Notes, ownership, privacy and original recon freshness are preserved; this mode
-does not import operations, fleets, notification settings or API connections.
-
-For a new empty StratCom installation:
-
-```bash
-python manage.py stratcom_import_structuretimers --recon-only --dry-run
-python manage.py stratcom_import_structuretimers --recon-only
-```
-
-To replace an earlier import, back up the database and stop Auth web/Celery
-services, then run:
-
-```bash
-python manage.py stratcom_import_structuretimers --recon-only --replace-stratcom-data --dry-run
-python manage.py stratcom_import_structuretimers --recon-only --replace-stratcom-data
-```
-
-**`--replace-stratcom-data` clears ALL StratCom application data first**, including
-operations, API keys/connections, webhooks, notification settings and import
-markers. It creates a fresh federation instance identity. Auth users/groups,
-existing permission grants, EVE data, migration records, and all original
-`structuretimers_*` tables remain intact. Reconfigure sharing and notifications
-before restarting the services. Timers previously sent to another board are not
-automatically removed there. A dry run rolls back the reset and import; a failed
-import also restores the previous StratCom data atomically.
-
-The regular full importer now excludes expired scheduled timers by default,
-before generating Database records from an older timer-only installation. Add
-`--include-expired` explicitly if you want to retain scheduled timer history:
-
-```bash
-python manage.py stratcom_import_structuretimers --include-expired
-```
-
-The source app is never modified. All modes still require an empty target unless
-the explicit replacement option is used; a completed import is otherwise a no-op.
+Copied Discord boards, webhooks, notification rules and federation connections
+start disabled. Review permissions and re-enable only the intended destinations.
+Copied boards create their own messages. The target has its own instance UUID.
+Reissue receiving keys and configure outbound credentials for the new endpoint
+as described in [Timer sharing](docs/timer-sync.md). Verify timers, recon and
+roles before restarting Auth, workers and Beat.
 
 ## Contents
 
@@ -140,11 +75,11 @@ the explicit replacement option is used; a completed import is otherwise a no-op
 
 ## Overview
 
-**AA StratCom** is an enhanced version of the Alliance Auth's Structure Timers app. It offers many additional and useful features and an improved UI. It also provides integrations with several other community apps, e.g. aa-structures.
+**Structure Timers** is an enhanced version of the Alliance Auth's Structure Timers app. It offers many additional and useful features and an improved UI. It also provides integrations with several other community apps, e.g. aa-structures.
 
 ## Features
 
-Here is an overview of **AA StratCom**'s main features.
+Here is an overview of **Structure Timers**'s main features.
 
 - Create and edit timers for structure and moon mining events
 - Add notes and screenshots to timers (e.g. with the structure's fitting)
@@ -154,12 +89,11 @@ Here is an overview of **AA StratCom**'s main features.
 - Automatic cleanup of elapsed timers
 - Integrated with several other community apps
 
-AA StratCom can display friendly structures from
-[aa-structures](https://github.com/AllianceAuth-Apps/aa-structures) through its
-read-only bridge. Integrations that import `structuretimers.models` continue to
-write to the old app. Calendar/API/notification integrations need explicit
-`aa_stratcom` support to target StratCom; this package no longer redirects those
-imports.
+With [aa-structures](https://github.com/AllianceAuth-Apps/aa-structures)
+installed, friendly structures appear in the Database directly from that app.
+Its notification processor writes timers to this board via
+`structuretimers.models.Timer`. Keep that processor running on a writable
+instance. A read-only replica receives timers through federation.
 
 ## Screenshots
 
@@ -187,71 +121,67 @@ This branch supports **Alliance Auth 5 only** (`allianceauth>=5,<6`).
 Upgrade an existing Auth 4 installation to Auth 5 before installing this branch.
 CI tests Python 3.10, 3.11 and 3.12 against the Auth 5 / Django 5.2 test settings.
 
-AA StratCom 4.1.6 supports the SDE dependency range `>=0.2.0,<=2.0.0`, with
+Structure Timers 4.2 supports the SDE dependency range `>=0.2.0,<=2.0.0`, with
 CI explicitly testing both 0.2.0 and 2.0.0. Existing installations can keep 0.2.0.
 Upgrading to 2.0.0 requires its dependency updates, database migrations and an
-SDE reload; see the [4.1.6 upgrade notes](docs/releases/4.1.6.md).
+SDE reload; see the [SDE upgrade notes](docs/releases/3.5.1.md).
 
 Please make sure you meet all preconditions before proceeding:
 
-1. AA StratCom is a plugin for [Alliance Auth](https://gitlab.com/allianceauth/allianceauth). If you don't have Alliance Auth running already, please install it first before proceeding. (see the official [AA installation guide](https://allianceauth.readthedocs.io/en/latest/installation/auth/allianceauth/) for details)
+1. Structure Timers is a plugin for [Alliance Auth](https://gitlab.com/allianceauth/allianceauth). If you don't have Alliance Auth running already, please install it first before proceeding. (see the official [AA installation guide](https://allianceauth.readthedocs.io/en/latest/installation/auth/allianceauth/) for details)
 
-2. AA StratCom needs the app [django-eveuniverse](https://github.com/AllianceAuth-Apps/django-eveuniverse) to function. Please make sure it is installed, before continuing.
+2. Structure Timers needs the app [django-eveuniverse](https://github.com/AllianceAuth-Apps/django-eveuniverse) to function. Please make sure it is installed, before continuing.
 
-Note that AA StratCom is compatible with Alliance Auth's Structure Timer app and can be installed in parallel.
+Alliance Auth’s built-in `allianceauth.timerboard` can also be installed. It keeps its own records.
 
 ### Step 2 - Install app
 
-Make sure you are in the virtual environment (venv) of your Alliance Auth installation. Then install this branch without changing existing dependencies:
+Make sure you are in the virtual environment (venv) of your Alliance Auth installation. Install this fork in that environment, using your site’s deployment constraints if applicable.
 
 ```bash
-python -m pip install --upgrade --no-deps --no-cache-dir \
-  "aa-stratcom @ git+https://github.com/Redone0001/aa-structuretimers.git@aahz/vision-rework"
+python -m pip install --upgrade --no-cache-dir \
+  "aa-structuretimers @ git+https://github.com/Redone0001/aa-structuretimers.git@master"
 ```
 
-### Step 3 - Configure AA StratCom in local.py
+### Step 3 - Configure Structure Timers in local.py
 
-For a fresh installation, add `"aa_stratcom"` once to `INSTALLED_APPS`. Keep
-`"structuretimers"` only if the separate old distribution is installed and you
-want it to run too. Configure these **StratCom** schedules independently:
+Add `"structuretimers"` once to `INSTALLED_APPS`. Ensure `modeltranslation` is
+first and enable `eve_sde` once for the regional map. Retain the following
+periodic tasks, adding any that are missing.
 
 ```python
 from celery.schedules import crontab
 
-CELERYBEAT_SCHEDULE["aa_stratcom_housekeeping"] = {
-    "task": "aa_stratcom.tasks.housekeeping",
+CELERYBEAT_SCHEDULE["structuretimers_housekeeping"] = {
+    "task": "structuretimers.tasks.housekeeping",
     "schedule": crontab(minute=0, hour="*/3"),
 }
-CELERYBEAT_SCHEDULE["aa_stratcom_dispatch_scheduled_notifications"] = {
-    "task": "aa_stratcom.tasks.dispatch_scheduled_notifications",
+CELERYBEAT_SCHEDULE["structuretimers_dispatch_scheduled_notifications"] = {
+    "task": "structuretimers.tasks.dispatch_scheduled_notifications",
     "schedule": crontab(minute="*"),
 }
-CELERYBEAT_SCHEDULE["aa_stratcom_sync_standings"] = {
-    "task": "aa_stratcom.tasks.sync_standings",
+CELERYBEAT_SCHEDULE["structuretimers_sync_standings"] = {
+    "task": "structuretimers.tasks.sync_standings",
     "schedule": crontab(minute=0),
 }
-CELERYBEAT_SCHEDULE["aa_stratcom_sync_alliances"] = {
-    "task": "aa_stratcom.tasks.sync_alliance_directory",
+CELERYBEAT_SCHEDULE["structuretimers_sync_alliances"] = {
+    "task": "structuretimers.tasks.sync_alliance_directory",
     "schedule": crontab(minute=0, hour=0),
 }
-CELERYBEAT_SCHEDULE["aa_stratcom_discord_timerboards"] = {
-    "task": "aa_stratcom.tasks.refresh_discord_timerboards",
+CELERYBEAT_SCHEDULE["structuretimers_discord_timerboards"] = {
+    "task": "structuretimers.tasks.refresh_discord_timerboards",
     "schedule": crontab(minute="*/5"),
 }
 ```
 
-Leave the old app's schedules and settings intact. StratCom exclusively reads
-`AA_STRATCOM_*` settings and checks `aa_stratcom.*` permissions. Neither app's
-permissions grant access to the other until grants are copied explicitly.
-
-Standings tokens are explicitly selected on StratCom's Standing tab or in its
+Standings tokens are explicitly selected on the Standing tab or in its
 **Standings sources** admin page; they are not automatically selected from other
 apps. See [Settings](#settings) for optional notification and retention settings.
 
-For federation, add `"aa_stratcom"` to the existing `APPS_WITH_PUBLIC_VIEWS` list,
-keep the other entries, and use independent `AA_STRATCOM_SYNC_*` configuration and
-`aa_stratcom.sync_jobs.deliver_timer_sync` schedule. The endpoint is
-`/aa_stratcom/api/v1/sync/timers/`. See [Timer sharing](docs/timer-sync.md).
+For federation, add `"structuretimers"` to the existing `APPS_WITH_PUBLIC_VIEWS` list,
+keep the other entries, and configure `STRUCTURETIMERS_SYNC_*` settings and the
+`structuretimers.sync_jobs.deliver_timer_sync` schedule. The endpoint is
+`/structuretimers/api/v1/sync/timers/`. See [Timer sharing](docs/timer-sync.md).
 
 ### Step 4 - Finalize installation
 
@@ -275,30 +205,30 @@ python manage.py eveuniverse_load_data map
 ```
 
 ```bash
-python manage.py aa_stratcom_load_eve
+python manage.py structuretimers_load_eve
 ```
 
 You may want to wait until the data loading is complete before starting to create new timers.
 
 ### Step 6 - Copy classic timerboard data (optional)
 
-Keep `allianceauth.timerboard` installed alongside `aa_stratcom`, then run:
+Keep `allianceauth.timerboard` installed alongside `structuretimers`, then run:
 
 ```bash
-python manage.py stratcom_import_timerboard --dry-run
-python manage.py stratcom_import_timerboard
+python manage.py structuretimers_import_timerboard --dry-run
+python manage.py structuretimers_import_timerboard
 ```
 
 This copies **past and future timers**, creator/organization, corporation visibility,
 notes, location and important flags. It also copies direct and group timerboard
-view/manage permission grants to the equivalent StratCom permissions. Source data
+view/manage permission grants to the equivalent Structure Timers permissions. Source data
 and permission assignments stay untouched. Repeated runs only copy new source IDs;
-this is a one-time copy, not continuing synchronization of edits or deletions.
+edits and deletions are not synchronized.
 Unknown systems/types and unsupported timer types are retained in the original
-field archive under **AA StratCom → Timerboard imports** in Django admin; unresolved
+field archive under **Structure Timers → Timerboard imports** in Django admin; unresolved
 system/type links remain empty for an administrator to repair. Load EVE data first.
 The import emits no notifications, federation exports or background jobs and is
-blocked on read-only replicas. Existing timers in StratCom are never overwritten or
+blocked on read-only replicas. Existing timers in Structure Timers are never overwritten or
 merged just because system/time match. Back up your database before upgrading.
 
 ### Step 7 - Setup notification rules
@@ -318,16 +248,16 @@ Here is a list of available settings for this app. They can be configured by add
 
 Name | Description | Default
 -- | -- | --
-`AA_STRATCOM_MAX_AGE_FOR_NOTIFICATIONS` | Grace period in minutes. A scheduled notification will still be sent if its timer elapsed less than this many minutes ago, and discarded as outdated otherwise | `15`
-`AA_STRATCOM_NOTIFICATIONS_ENABLED` | Whether notifications for timers are scheduled at all | `True`
-`AA_STRATCOM_TIMERS_OBSOLETE_AFTER_DAYS` | Minimum age in days for a timer to be considered obsolete. Obsolete timers will automatically be deleted. If you want to keep all timers, set to `None` | `30`
-`AA_STRATCOM_DEFAULT_PAGE_LENGTH` | Default page size for timerboard. Must be an integer value from the available options in the app. | `10`
-`AA_STRATCOM_PAGING_ENABLED` | Whether paging is enabled on the timerboard. | `True`
-`AA_STRATCOM_NOTIFICATION_SET_AVATAR` | Whether aa_stratcom sets the name and avatar icon of a webhook. When False the webhook will use its own values as set on the platform. | `True`
+`STRUCTURETIMERS_MAX_AGE_FOR_NOTIFICATIONS` | Grace period in minutes. A scheduled notification will still be sent if its timer elapsed less than this many minutes ago, and discarded as outdated otherwise | `15`
+`STRUCTURETIMERS_NOTIFICATIONS_ENABLED` | Whether notifications for timers are scheduled at all | `True`
+`STRUCTURETIMERS_TIMERS_OBSOLETE_AFTER_DAYS` | Minimum age in days for a timer to be considered obsolete. Obsolete timers will automatically be deleted. If you want to keep all timers, set to `None` | `30`
+`STRUCTURETIMERS_DEFAULT_PAGE_LENGTH` | Default page size for timerboard. Must be an integer value from the available options in the app. | `10`
+`STRUCTURETIMERS_PAGING_ENABLED` | Whether paging is enabled on the timerboard. | `True`
+`STRUCTURETIMER_NOTIFICATION_SET_AVATAR` | Whether structuretimers sets the name and avatar icon of a webhook. When False the webhook will use its own values as set on the platform. | `True`
 
 ## Notification Rules
 
-In **AA StratCom** you can receive automatic notifications on Discord for timers by setting up notification rules. Notification rules allow you to define in detail what event and which kind of timers should trigger notifications.
+In **Structure Timers** you can receive automatic notifications on Discord for timers by setting up notification rules. Notification rules allow you to define in detail what event and which kind of timers should trigger notifications.
 
 > [!NOTE]
 > In general all rules are independent from each other and all enabled rules will be executed for every timer one by one.
@@ -375,7 +305,7 @@ Setting a timer clause is optional - clauses that aren't set will always match a
 
 You can define one or multiple staging systems. Then you can see the distance in jumps and LY from your currently selected staging system to any timer (except for WH systems).
 
-Staging systems can be added or modified on the admin site under: AA StratCom/Staging Systems.
+Staging systems can be added or modified on the admin site under: Structure Timers/Staging Systems.
 
 ## Permissions
 
@@ -387,16 +317,17 @@ Codename | Description
 `general - Can create new timers and edit own timers` | Users with this permission can create new timers and edit or delete their own timers.
 `general - Can edit and delete any timer` | Users with this permission can edit and delete any timer.
 `general - Can create and see opsec timers` | Users with this permission can create and view timers that are opsec restricted.
-`general - Can create, edit and coordinate operations` (`aa_stratcom.op_coordinator`) | Create and edit operations, see coordinator-only operations, and control selected timers' battle observations within an operation.
-`general - Can view shared operations` (`aa_stratcom.op_viewer`) | Read operations shared with coordinators and viewers; cannot edit operations or control their battle observations.
+`general - Can create, edit and coordinate operations` (`structuretimers.op_coordinator`) | Create and edit operations, see coordinator-only operations, and control selected timers' battle observations within an operation.
+`general - Can view shared operations` (`structuretimers.op_viewer`) | Read operations shared with coordinators and viewers; cannot edit operations or control their battle observations.
 
 ## Management commands
 
-The following management commands are available:
+Use `python manage.py <command> --help` for details.
 
-- **aa_stratcom_load_eve**: Preload all eve objects required for this app to function
-- **stratcom_import_timerboard**: Copy all classic timerboard timers and access grants without changing source data; supports `--dry-run`
-- **aa_stratcom_migrate_timers**: Legacy importer for supported pending timers only
+- **structuretimers_import_stratcom** copies independent StratCom 4.1 records and grants into an empty board. See [the upgrade instructions](#upgrade-to-42).
+- **structuretimers_load_eve**: Preload all eve objects required for this app to function
+- **structuretimers_import_timerboard**: Copy all classic timerboard timers and access grants without changing source data; supports `--dry-run`
+- **structuretimers_migrate_timers**: Legacy importer for supported pending timers only
 
 
 ### Operations
@@ -406,8 +337,8 @@ Regular data views refresh every minute while visible; Ops keeps two-second upda
 Past has a **Show destroyed structures** checkbox, saved per user in a cookie.
 Destroyed records remain hidden by default and retain their information and history.
 Each tab still requires its existing access permission. The Ops tab requires
-`aa_stratcom.basic_access` plus either `aa_stratcom.op_coordinator` or
-`aa_stratcom.op_viewer`. Run `python manage.py migrate` after upgrading to add
+`structuretimers.basic_access` plus either `structuretimers.op_coordinator` or
+`structuretimers.op_viewer`. Run `python manage.py migrate` after upgrading to add
 the operation tables and permissions, then assign these roles to the appropriate
 groups. Operations are independent of recon coordinator permissions.
 
@@ -481,7 +412,7 @@ active lists and Discord timerboards. Apply migrations after upgrading: migratio
 ### Recon campaigns
 
 The **Recon campaigns** navigation link lists active and finished campaigns.
-Grant `aa_stratcom.recon_coordinator` and `aa_stratcom.basic_access`
+Grant `structuretimers.recon_coordinator` and `structuretimers.basic_access`
 to a coordinator user or group in Alliance Auth to enable campaign creation and
 coordination. Coordinators enter system names (commas or new lines) and/or select
 regions. Region systems are imported from ESI; overlapping selections are deduplicated.
@@ -544,7 +475,7 @@ and broker must be running for region imports to finish.
 
 #### Campaign administration
 
-Django admin lists campaigns under **AA StratCom → Recon campaigns**.
+Django admin lists campaigns under **Structure Timers → Recon campaigns**.
 Administrators can search by name or creator, filter import/completion status,
 rename campaigns, and delete individual or multiple campaigns. Deletion removes
 the campaign's reservations and progress, while keeping recon timers and universe
@@ -596,13 +527,13 @@ Each timer is one naturally wrapping line: `YYYY-MM-DD HH:MM` • Discord live r
 Upcoming timers appear next due first. Blank lines separate rolling 24-hour groups measured from refresh time; recently elapsed timers form a separate group at the bottom and disappear after one hour without being deleted from the app. Empty groups add no extra spacing. Messages split only between timers and stay within Discord’s 2,000-character limit. Text fields are bounded and Discord markup is escaped. The bot uses discordproxy to edit existing messages only when their content changes; there is no countdown footer.
 
 1. Apply migrations with `python manage.py migrate`. The data migration flags all existing non-preliminary timers.
-2. Run [Redone0001/discordproxy 1.6.0](https://github.com/Redone0001/discordproxy) on the proxy server. This app pins the compatible client commit as a dependency. With `--no-deps`, install that client separately only if it is missing or incompatible. Upgrade and restart the proxy server first if it runs in a separate environment. Only the proxy server needs the bot token. Give its bot View Channel, Send Messages, and Read Message History permissions in the target channel. Configure `AA_STRATCOM_DISCORD_PROXY_TARGET` in Auth settings if the proxy is not at `localhost:50051` (for Docker, use the proxy service hostname). `AA_STRATCOM_DISCORD_PROXY_TIMEOUT` defaults to 30 seconds.
+2. Run [Redone0001/discordproxy 1.6.0](https://github.com/Redone0001/discordproxy) on the proxy server. This app pins the compatible client commit as a dependency. With `--no-deps`, install that client separately only if it is missing or incompatible. Upgrade and restart the proxy server first if it runs in a separate environment. Only the proxy server needs the bot token. Give its bot View Channel, Send Messages, and Read Message History permissions in the target channel. Configure `STRUCTURETIMERS_DISCORD_PROXY_TARGET` in Auth settings if the proxy is not at `localhost:50051` (for Docker, use the proxy service hostname). `STRUCTURETIMERS_DISCORD_PROXY_TIMEOUT` defaults to 30 seconds.
 3. In Django admin, add a **Discord timerboard** with the channel ID. All scheduled timer types and **Include unflagged** are selected by default. Deselect Include unflagged to require the per-timer flag. Preliminary timers are always excluded, even if flagged.
 4. Add this periodic task and restart Celery workers/beat:
 
 ```python
-CELERYBEAT_SCHEDULE['aa_stratcom_discord_timerboards'] = {
-    'task': 'aa_stratcom.tasks.refresh_discord_timerboards',
+CELERYBEAT_SCHEDULE['structuretimers_discord_timerboards'] = {
+    'task': 'structuretimers.tasks.refresh_discord_timerboards',
     'schedule': 300.0, # Every five minutes (seconds)
 }
 ```
@@ -611,13 +542,13 @@ Quick Add sets the Discord timerboard flag automatically. Add Timer starts unche
 
 Boards publish the selected timers to everyone who can read the configured Discord channel, including any timers with restricted Auth visibility or OPSEC. Choose channel permissions accordingly. No mentions are sent. Disable a board to remove its messages on the next refresh; wait for that refresh before deleting its configuration. Changing its channel removes the old messages before posting in the new channel.
 
-Existing app housekeeping retention is controlled by `AA_STRATCOM_TIMERS_OBSOLETE_AFTER_DAYS` (currently 30 days by default, minimum one day). Discord independently hides timers more than one hour past due on the next refresh, without changing app retention. If you already configured this Celery Beat task, update its interval to 300 seconds; if it is managed in Django admin, update that periodic task there too.
+Existing app housekeeping retention is controlled by `STRUCTURETIMERS_TIMERS_OBSOLETE_AFTER_DAYS` (currently 30 days by default, minimum one day). Discord independently hides timers more than one hour past due on the next refresh, without changing app retention. If you already configured this Celery Beat task, update its interval to 300 seconds; if it is managed in Django admin, update that periodic task there too.
 
 #### Upgrading from the direct Discord transport (3.4.0)
 
 All timerboard message creation, editing, and deletion now use Discord Proxy.
 Use the same bot identity that authored existing messages; saved message IDs are
-preserved. `AA_STRATCOM_DISCORD_BOT_TOKEN` is no longer used by this app and
+preserved. `STRUCTURETIMERS_DISCORD_BOT_TOKEN` is no longer used by this app and
 can be removed from Auth settings after configuring the proxy server.
 
 If the proxy server has a separate virtualenv, upgrade there first and restart
@@ -630,14 +561,13 @@ python -m pip install --upgrade --no-deps "discordproxy @ git+https://github.com
 Then upgrade in the Auth virtualenv and restart Auth/Celery workers and Beat:
 
 ```bash
-python -m pip install --upgrade --no-deps --no-cache-dir "aa-stratcom @ git+https://github.com/Redone0001/aa-structuretimers.git@aahz/vision-rework"
+python -m pip install --upgrade --no-cache-dir "aa-structuretimers @ git+https://github.com/Redone0001/aa-structuretimers.git@master"
 python manage.py migrate
 python manage.py collectstatic --noinput
 ```
 
 For a shared virtualenv, upgrading this app installs the proxy dependency there
-as well; restart the proxy before restarting Auth workers. No additional schema
-migration is required when upgrading from 3.4.0. Existing webhook notifications
+as well; restart the proxy before restarting Auth workers. Existing webhook notifications
 continue to use their configured webhooks.
 
 ### Regional system map

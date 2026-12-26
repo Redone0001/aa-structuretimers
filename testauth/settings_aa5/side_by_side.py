@@ -1,6 +1,6 @@
-"""Integration settings: requires the real legacy aa-structuretimers package."""
+"""Exercise the data transfer from the independent AA StratCom 4.1 app."""
 
 from .local import *  # noqa: F403,F401
 
-INSTALLED_APPS += ["structuretimers"]  # noqa: F405
-APPS_WITH_PUBLIC_VIEWS = ["aa_stratcom", "structuretimers"]
+INSTALLED_APPS += ["aa_stratcom"]  # noqa: F405
+APPS_WITH_PUBLIC_VIEWS = ["structuretimers", "aa_stratcom"]

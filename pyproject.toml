@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "aa-stratcom"
+name = "aa-structuretimers"
 dynamic = ["version"]
 description = "Operations, structure intelligence and timers for Alliance Auth"
 readme = "README.md"
@@ -45,13 +45,13 @@ test = ["coverage", "factory_boy"]
 Homepage = "https://github.com/Redone0001/aa-structuretimers"
 
 [tool.setuptools.dynamic]
-version = {attr = "aa_stratcom.__version__"}
+version = {attr = "structuretimers.__version__"}
 
 [tool.setuptools.packages.find]
-include = ["aa_stratcom*"]
+include = ["structuretimers*"]
 
 [tool.setuptools.package-data]
-aa_stratcom = ["templates/**/*", "static/**/*", "locale/**/*", "data/**/*", "tests/**/*.json", "tests/**/*.txt", "tests/**/*.jpg", "tests/**/*.cjs", "tests/fixtures/**/*.html", "tools/*.sql"]
+structuretimers = ["templates/**/*", "static/**/*", "locale/**/*", "data/**/*", "tests/**/*.json", "tests/**/*.txt", "tests/**/*.jpg", "tests/**/*.cjs", "tests/fixtures/**/*.html", "tools/*.sql"]
 
 [tool.isort]
 profile = "black"

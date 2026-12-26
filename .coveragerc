@@ -1,6 +1,6 @@
 [run]
 branch = True
-source = aa_stratcom
+source = structuretimers
 
 [report]
 exclude_lines =

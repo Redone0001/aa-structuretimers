@@ -30,7 +30,7 @@ DEBUG = False
 INSTALLED_APPS += [
     "allianceauth.timerboard",
     "eveuniverse",
-    "aa_stratcom",
+    "structuretimers",
 ]
 
 # Enter credentials to use MySQL/MariaDB. Comment out to use sqlite3
@@ -88,4 +88,4 @@ STORAGES["staticfiles"][
 INSTALLED_APPS = ["modeltranslation"] + INSTALLED_APPS + ["eve_sde"]
 
 # Only the bearer-authenticated timer sync view opts out of AA's browser login.
-APPS_WITH_PUBLIC_VIEWS = ["aa_stratcom"]
+APPS_WITH_PUBLIC_VIEWS = ["structuretimers"]

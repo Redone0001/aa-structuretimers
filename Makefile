@@ -6,8 +6,8 @@
 -include .env
 export
 
-appname = aa-stratcom
-package = aa_stratcom
+appname = aa-structuretimers
+package = structuretimers
 
 help:
 	@echo "Makefile for $(appname)"
