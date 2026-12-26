@@ -612,4 +612,4 @@ continue to use their configured webhooks.
 
 ### Regional system map
 
-The **Regional map** section next to Recon campaigns displays SDE schematic geography with permission-filtered timer structure indicators and combined relationship, time-window and jump-range filters. It requires `eve_sde` and an imported SDE. See [setup, payload contract, verification and limitations](docs/regional-map.md).
+Expand **Map** on Current, Database or an operation to see the rows in that table on the regional map. The map follows the table’s search and filters. It requires `eve_sde` and an imported SDE. See [setup, payload contract, verification and limitations](docs/regional-map.md).

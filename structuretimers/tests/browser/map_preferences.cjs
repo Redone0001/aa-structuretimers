@@ -1,8 +1,82 @@
-const {chromium}=require('playwright');const fs=require('fs'),assert=require('node:assert/strict');
-const base=process.env.MAP_BASE_URL||'http://127.0.0.1:8783';
-(async()=>{const b=await chromium.launch({args:['--no-proxy-server']});const c=await b.newContext({viewport:{width:1600,height:1100}});await c.addCookies([{name:'sessionid',value:JSON.parse(fs.readFileSync(process.env.MAP_SESSION_FILE||'/tmp/structure-map-cookies.json'))['creator-'+(process.env.MAP_THEME||'darkly')],domain:new URL(base).hostname,path:'/'}]);const p=await c.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(base+'/structuretimers/map/');await p.waitForFunction(()=>document.querySelector('#st-map-status').textContent.includes('3 match'));assert.equal(await p.locator('#st-map-region option').count(),2);
-await p.locator('#st-map-test-regions').check();await p.waitForFunction(()=>document.querySelector('#st-map-region').options.length===5);await p.locator('#st-map-region').selectOption('10008000');await p.waitForFunction(()=>document.querySelector('#st-map-status').textContent.includes('1 systems'));await p.locator('#st-map-spacing').selectOption('1.6');await p.locator('#st-map-relationship').selectOption('HO');await p.locator('#st-map-window').selectOption('24');await p.locator('#st-map-gates').uncheck();await p.locator('#st-map-labels').check();await p.locator('#st-map-zoom-in').click();await p.waitForTimeout(400);const viewport=await p.locator('.st-system-map').getAttribute('viewBox');await p.reload();await p.waitForFunction(()=>document.querySelector('#st-map-status').textContent.includes('1 systems'));assert.equal(await p.locator('#st-map-region').inputValue(),'10008000');assert.equal(await p.locator('#st-map-spacing').inputValue(),'1.6');assert.equal(await p.locator('#st-map-relationship').inputValue(),'HO');assert.equal(await p.locator('#st-map-window').inputValue(),'24');assert.equal(await p.locator('#st-map-gates').isChecked(),false);assert.equal(await p.locator('#st-map-labels').isChecked(),true);assert.equal(await p.locator('.st-system-map').getAttribute('viewBox'),viewport);
-await p.locator('#st-map-test-regions').uncheck();await p.waitForFunction(()=>document.querySelector('#st-map-region').options.length===2);assert.notEqual(await p.locator('#st-map-region').inputValue(),'10008000');
-await p.goto(base+'/structuretimers/campaigns/'+(process.env.MAP_CAMPAIGN_ID||'1')+'/');await p.getByRole('button',{name:'Map view',exact:true}).click();await p.waitForFunction(()=>document.querySelector('#campaign-map-status').textContent.includes('3 campaign systems'));assert.equal(await p.locator('[data-node]').count(),2);assert.equal(await p.locator('.st-map-indicator').count(),26);await p.locator('[data-node="30000001"]').focus();await p.keyboard.press('Enter');await p.locator('[data-node="30000002"]').focus();await p.keyboard.press('Space');assert.equal(await p.locator('#campaign-selected-count').textContent(),'2');await p.getByRole('button',{name:'Reserve selected',exact:true}).click();await p.waitForFunction(()=>document.querySelector('#campaign-action-status').textContent==='Saved');await p.waitForFunction(()=>document.querySelector('.st-map-name').textContent.includes('◐'));assert.equal(await p.locator('#campaign-selected-count').textContent(),'2');await p.getByRole('link',{name:'Add recon',exact:true}).waitFor();
-await p.locator('#campaign-map-spacing').selectOption('1.6');await p.locator('#campaign-map-zoom-in').click();const box=await p.locator('.st-system-map').getAttribute('viewBox');await p.getByRole('button',{name:'Mark selected complete',exact:true}).click();await p.waitForFunction(()=>document.querySelector('.st-map-name').textContent.includes('✓'));assert.equal(await p.locator('.st-system-map').getAttribute('viewBox'),box);await p.locator('#campaign-map-system').selectOption('30000024');await p.getByText('Schematic position unavailable in the SDE.',{exact:false}).waitFor();await p.screenshot({path:(process.env.MAP_SCREENSHOT_DIR||'/tmp')+'/campaign-sde-desktop.png',fullPage:true});
-await p.setViewportSize({width:390,height:844});if(await p.locator('#sidebar.show').count()){await p.locator('[data-bs-target="#sidebar"]').click();await p.waitForTimeout(400);}await p.locator('#campaign-map-fit').click();assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await p.screenshot({path:(process.env.MAP_SCREENSHOT_DIR||'/tmp')+'/campaign-sde-mobile.png',fullPage:true});assert.deepEqual(errors,[]);console.log('Cookies restored region, overlays, filters, spacing and viewport. Test regions hidden by default. SDE campaign selection, reserve, completion, missing coordinates and mobile passed.');await b.close();})().catch(e=>{console.error(e);process.exit(1)});
+/* Run on a fresh instance of seed_regional_map.py. This test reserves campaign systems. */
+const {chromium} = require('playwright');
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const base = process.env.MAP_BASE_URL || 'http://127.0.0.1:8783';
+const output = process.env.MAP_SCREENSHOT_DIR || '/tmp';
+const cookies = JSON.parse(fs.readFileSync(process.env.MAP_SESSION_FILE || '/tmp/structure-map-cookies.json'));
+
+(async () => {
+    const browser = await chromium.launch({args: ['--no-proxy-server']});
+    const page = await browser.newPage({viewport: {width:1600, height:1100}});
+    await page.context().addCookies([{
+        name: 'sessionid', value: cookies['creator-' + (process.env.MAP_THEME || 'darkly')],
+        domain: new URL(base).hostname, path: '/',
+    }]);
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const map = id => page.locator('#st-map-' + id);
+    const status = text => page.waitForFunction(
+        value => document.querySelector('#st-map-status').textContent.includes(value), text
+    );
+    await page.goto(base + '/structuretimers/?tab=preliminary');
+    await map('toggle').click();
+    await status('3 match');
+    assert.equal(await map('region').locator('option').count(), 2);
+    await map('test-regions').check();
+    await page.waitForFunction(() => document.querySelector('#st-map-region').options.length === 5);
+    await map('region').selectOption('10008000');
+    await status('1 systems');
+    await map('spacing').selectOption('1.6');
+    await map('gates').uncheck();
+    await map('labels').check();
+    await map('zoom-in').click();
+    const viewport = await page.locator('.st-system-map').getAttribute('viewBox');
+    await page.reload();
+    await status('1 systems');
+    assert.ok(await map('collapse').isVisible());
+    assert.equal(await map('region').inputValue(), '10008000');
+    assert.equal(await map('spacing').inputValue(), '1.6');
+    assert.equal(await map('gates').isChecked(), false);
+    assert.ok(await map('labels').isChecked());
+    assert.equal(await page.locator('.st-system-map').getAttribute('viewBox'), viewport);
+    await map('test-regions').uncheck();
+    await page.waitForFunction(() => document.querySelector('#st-map-region').options.length === 2);
+    assert.notEqual(await map('region').inputValue(), '10008000');
+
+    await page.goto(base + '/structuretimers/campaigns/' + (process.env.MAP_CAMPAIGN_ID || '1') + '/');
+    await page.getByRole('button', {name:'Map view', exact:true}).click();
+    await page.waitForFunction(() => document.querySelector('#campaign-map-status').textContent.includes('3 campaign systems'));
+    assert.equal(await page.locator('[data-node]').count(), 2);
+    assert.equal(await page.locator('.st-map-indicator').count(), 26);
+    await page.locator('[data-node="30000001"]').focus();
+    await page.keyboard.press('Enter');
+    await page.locator('[data-node="30000002"]').focus();
+    await page.keyboard.press('Space');
+    assert.equal(await page.locator('#campaign-selected-count').textContent(), '2');
+    await page.getByRole('button', {name:'Reserve selected', exact:true}).click();
+    await page.waitForFunction(() => document.querySelector('#campaign-action-status').textContent === 'Saved');
+    await page.waitForFunction(() => document.querySelector('.st-map-name').textContent.includes('◐'));
+    assert.equal(await page.locator('#campaign-selected-count').textContent(), '2');
+    await page.getByRole('link', {name:'Add recon', exact:true}).waitFor();
+    await page.locator('#campaign-map-spacing').selectOption('1.6');
+    await page.locator('#campaign-map-zoom-in').click();
+    const box = await page.locator('.st-system-map').getAttribute('viewBox');
+    await page.getByRole('button', {name:'Mark selected complete', exact:true}).click();
+    await page.waitForFunction(() => document.querySelector('.st-map-name').textContent.includes('✓'));
+    assert.equal(await page.locator('.st-system-map').getAttribute('viewBox'), box);
+    await page.locator('#campaign-map-system').selectOption('30000024');
+    await page.getByText('Schematic position unavailable in the SDE.', {exact:false}).waitFor();
+    await page.screenshot({path:output + '/campaign-sde-desktop.png', fullPage:true});
+    await page.setViewportSize({width:390, height:844});
+    if (await page.locator('#sidebar.show').count()) {
+        await page.locator('[data-bs-target="#sidebar"]').click();
+        await page.locator('#sidebar.show').waitFor({state:'hidden'});
+    }
+    await page.locator('#campaign-map-fit').click();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await page.screenshot({path:output + '/campaign-sde-mobile.png', fullPage:true});
+    assert.deepEqual(errors, []);
+    console.log('Passed saved map preferences, hidden test regions, campaign selection, reservations, completion and mobile layout.');
+    await browser.close();
+})().catch(error => { console.error(error); process.exit(1); });

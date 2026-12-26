@@ -6,7 +6,7 @@
     if (!root) return;
     const $ = id => document.getElementById('st-map-'+id);
     const el = (tag, text, className) => { const node=document.createElement(tag); if(text!==undefined)node.textContent=text; if(className)node.className=className;return node; };
-    const state = {data:null, structures:new Map(), distances:new Map(), selected:null, rangeReady:false, structuresReady:false};
+    const state = {data:null, structures:new Map(), distances:new Map(), selected:null, rangeReady:false, structuresReady:false, layerError:null};
     const RELATIONSHIPS={FR:'friendly',NE:'neutral',HO:'hostile',UN:'undefined'};
     const SYMBOLS={FR:'F',NE:'N',HO:'H',UN:'?'};
     const source=()=>window.StructureMapSource||{mode:'current',rows:()=>[]};
@@ -60,6 +60,8 @@
         map.forceRanges=battle.forceRanges();
         map.setOverlays(battle.overlays($('structures').checked?state.structures:new Map()),battle.enabled&&$('structures').checked?battle.highlights():highlighted);
         if(refit)map.fit();
+        // Live battle updates also repaint the map while a range lookup is down.
+        if(state.layerError){error(state.layerError);return;}
         const missing=state.data?.nodes.filter(n=>!n.position).length||0;
         $('status').className='text-muted';
         $('status').textContent=`${state.data?.nodes.length||0} systems · ${highlighted.size} match${missing?` · ${missing} without schematic positions (use selector)`:''}${!$('structures').checked?' · Structure layer off; timer matching paused.':''}${needsRange&&!$('source').value?' · Choose a range origin.':''}${state.rangeReady?` · Range ≤ ${state.limit} LY`:''}`;
@@ -78,6 +80,7 @@
     async function overlays(){
         if(!state.data)return;
         const version=++revision;const params=filters();
+        state.layerError=null;
         cancel('structures');cancel('range');
         state.structuresReady=false;state.rangeReady=false;state.structures=new Map();state.distances=new Map();paint();$('status').textContent='Loading selected layers…';
         const jobs=[];
@@ -86,9 +89,14 @@
         const outcomes=await Promise.allSettled(jobs);
         if(version!==revision)return;
         const failure=outcomes.find(result=>result.status==='rejected');
-        if(failure)error(failure.reason.message);else if(!jobs.length)paint();battle.filtersChanged();
+        if(failure){
+            state.layerError=failure.reason.message;
+            error(state.layerError);
+        }else if(!jobs.length)paint();
+        battle.filtersChanged();
     }
     async function region(){
+        state.layerError=null;
         battle.reset();revision++;['geography','structures','range','details'].forEach(cancel);state.data=null;state.selected=null;state.structures=new Map();state.distances=new Map();map.setOverlays(new Map(),new Set());map.select(null,false);map.setData({nodes:[],edges:[]});$('details').textContent='Select a system.';$('detail-title').textContent='Select a system';$('system').replaceChildren(new Option('Select a system',''));$('status').textContent='Loading regional geography…';
         if(!$('region').value){$('status').textContent='No regions available. Import the SDE to populate the map.';return;}
         try {const data=await request('geography',filters());if(!data)return;state.data=data;map.setData(data);data.nodes.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(n=>$('system').add(new Option(n.name+(n.position?'':' — position unavailable'),n.id)));if(!data.nodes.length){$('status').textContent='This region has no systems in the installed SDE.';return;}await Promise.all([overlays(),battle.setRegion(data)]);map.fit();}catch(e){error(e.message);}
@@ -123,7 +131,7 @@
     $('range').addEventListener('change',()=>{$('source-controls').hidden=$('range').value==='none';refresh();});
     $('source').addEventListener('change',refresh);
     let searchTimer;
-    $('source-search').addEventListener('input',()=>{clearTimeout(searchTimer);cancel('search');cancel('range');$('source').replaceChildren(new Option('Choose an origin',''));state.rangeReady=false;state.distances=new Map();paint();const query=$('source-search').value.trim();$('source-status').textContent=query.length<2?'Enter at least two characters.':'Searching…';if(query.length<2)return;searchTimer=setTimeout(async()=>{try{const data=await request('search',{q:query});if(!data)return;data.systems.forEach(s=>$('source').add(new Option(s.name,s.id)));$('source-status').textContent=data.systems.length?`${data.systems.length} result(s); choose an origin.`:'No matching systems.';}catch(e){$('source-status').textContent=e.message;}},250);});
+    $('source-search').addEventListener('input',()=>{clearTimeout(searchTimer);cancel('search');cancel('range');state.layerError=null;$('source').replaceChildren(new Option('Choose an origin',''));state.rangeReady=false;state.distances=new Map();paint();const query=$('source-search').value.trim();$('source-status').textContent=query.length<2?'Enter at least two characters.':'Searching…';if(query.length<2)return;searchTimer=setTimeout(async()=>{try{const data=await request('search',{q:query});if(!data)return;data.systems.forEach(s=>$('source').add(new Option(s.name,s.id)));$('source-status').textContent=data.systems.length?`${data.systems.length} result(s); choose an origin.`:'No matching systems.';}catch(e){$('source-status').textContent=e.message;}},250);});
     $('system').addEventListener('change',()=>select($('system').value?Number($('system').value):null));
     $('spacing').addEventListener('change',()=>map.setSpacing(Number($('spacing').value)));
     ['gates','labels'].forEach(id=>$(id).addEventListener('change',()=>map.setLayers($('gates').checked,$('labels').checked)));

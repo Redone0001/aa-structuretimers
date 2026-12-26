@@ -1,8 +1,8 @@
-"""Seed a disposable, migrated AA5 database; run with manage.py shell."""
+"""Seed a disposable, migrated Auth database; run with manage.py shell."""
 
 import json
 import os
-from datetime import timedelta
+from datetime import time, timedelta
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -75,6 +75,7 @@ for i in range(24):
                 eve_solar_system=system,
                 structure_type=types[0],
                 structure_name="Grouped duplicate",
+                reinforcement_time=time(23, 30),
                 timer_type="PL",
                 date=None,
                 objective="FR",
@@ -103,6 +104,7 @@ for i in range(24):
                 eve_solar_system=system,
                 structure_type=types[0],
                 structure_name="Upcoming active",
+                reinforcement_time=time(10, 30),
                 timer_type="AR",
                 date=now() + timedelta(hours=2),
                 objective="HO",

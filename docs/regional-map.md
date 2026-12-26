@@ -1,6 +1,6 @@
 # Regional system map
 
-The **Regional map** section sits beside Recon campaigns and is independent of campaign membership. It uses the installed EVE SDE, not Dotlan images, external map links, ESI geography requests, or a force-directed layout. Recon campaigns use the same SDE adapter and renderer, with campaign status, bulk selection and reservation-scoped recon actions.
+Expand **Map** on Current, Database or an operation. The map uses the permitted rows from the active table and follows its search and filters. The old standalone map URL redirects to Current. Recon campaigns use the same SDE geography and renderer with their own systems and reservation controls.
 
 ## Installation
 
@@ -21,7 +21,7 @@ The picker lists only regions containing an SDE known-space system (system ID 30
 
 ## Saved preferences and campaign map
 
-The browser stores versioned first-party cookies for 180 days (`SameSite=Lax`, `Secure` on HTTPS). `st_regional_map` remembers region, relationship, timer window, range/origin, spacing, overlay toggles, selected system and viewport. `st_campaign_map` remembers campaign region, spacing and overlay toggles. Campaigns open in Map view, with Map on the left and List on the right of the view selector. Available systems use the normal theme background, reserved systems warning fills, and completed systems success fills; symbols remain visible alongside the colours. No timer data, reservation identities, permissions or bulk selections are stored. Invalid cookies fall back to defaults; unavailable regions fall back to the first valid option.
+The browser stores versioned first-party cookies for 180 days (`SameSite=Lax`, `Secure` on HTTPS). `st_regional_map` remembers region, range origin, spacing, overlay toggles, selected system and viewport. The Database table saves its own search, standing and vulnerability filters. `st_campaign_map` remembers campaign region, spacing and overlay toggles. Campaigns open in Map view, with Map on the left and List on the right of the view selector. Available systems use the normal theme background, reserved systems warning fills, and completed systems success fills; symbols remain visible alongside the colours. No timer data, reservation identities, permissions or bulk selections are stored. Invalid cookies fall back to defaults; unavailable regions fall back to the first valid option.
 
 A821-A, UUA-F4 and J7HZ-F are hidden in the regional picker unless **Show CCP test regions** is checked. That preference is also remembered. This does not remove explicit campaign systems from a campaign's region selector.
 
@@ -30,10 +30,10 @@ Campaign Map view uses `campaign_sde_map.js` with `system_map.js` and the shared
 ## What the map means
 
 - **Relationship:** friendly (blue), neutral (grey), hostile (danger/red), undefined (warning/yellow). These are timer objectives, not EVE standings or sovereignty. Symbols F/N/H/? and tooltips accompany the colours. Friendly uses AA's Bootstrap blue token; danger/warning intentionally follow the selected theme's palette.
-- **Timers:** preliminary; active within the next 4 hours; active within the next 24 hours; or all upcoming active timers. Active excludes preliminary records, expired timers and undated records. Limits are evaluated on the server in UTC.
+- **Current** shows scheduled timers. **Database** shows recon records. The map reads filtered results across all table pages.
 - **Range:** none, Super (6 LY), Carrier (7 LY), Command Carrier (7.5 LY), inclusive. Presets use this module's established distances. Search an origin from any SDE region. Distance is Euclidean geographic distance divided by 9,460,000,000,000,000 metres, not a stargate route or a check of jump-drive skills, security restrictions or destination eligibility.
-- **AND:** the same permitted timer must match relationship and time window; its system must also be in range when a range preset is enabled. The dashed outline identifies matching systems. Unknown distance never counts as within range.
-- **Indicators:** grouped by system, actual structure type ID and relationship. The bottom-right number counts matching timer records, not deduplicated physical structures (the module has no authoritative structure-instance identifier). Unknown types have a local fallback. Four icons per row, categories start separate rows, at most twelve groups plus a `+N` action that opens all matching timer details in the sidebar.
+- Table filters apply together. With a range preset and an origin selected, the map highlights matching systems within range. Systems with unknown distances stay unhighlighted.
+- The map groups indicators by system, structure type and relationship. Each count represents matching rows. Unknown types have a local fallback icon.
 - **Selection:** a solid neutral outline; hover and keyboard focus use a separate primary outline. Selection does not change the highlight filters.
 
 Structure, gate and label layers toggle independently. With structures off, structure/detail requests and timer matching are paused. Range requests only run when a preset and origin are selected. The geometry request includes only the region's base gate network, with no private module information.
@@ -98,34 +98,28 @@ Each asynchronous layer has an AbortController and response identity check. Filt
 
 ## Verification
 
-Verified in a local, real AA 5.4.0 / Django 5.2.17 application with synthetic SDE and timer models:
+The browser suite uses a disposable Django test database and a loopback server.
+It creates synthetic users, SDE records and timers, then removes its sessions
+and screenshots when the tests finish. The CI jobs for AA 5.6 and 6.0 run it
+with Python 3.12 and SDE 2.0.0.
 
-- Flatly, Darkly and Materia at desktop and 390px mobile width; screenshot inspection and browser-error checks, including the shared campaign map.
-- Cookie restoration of region, filters, overlays, spacing and viewport; malformed/obsolete cookie handling; hidden CCP test regions and opt-in display.
-- Campaign keyboard multi-selection, reservations, completion, missing-coordinate access and viewport retention after actions.
-- Long labels measured inside rectangles, dense systems, several icon rows, overflow indicator, failed icon requests, missing structure types and missing schematic/geographic coordinates.
-- Empty region and 500-system region; responsive layout without horizontal page overflow.
-- Relationship/time filtering, external origin search and geographic range, selection, keyboard Enter, pan without accidental selection, zoom/fit, and viewport retention through refresh.
-- Delayed detail responses and rapid selections; disabled structure layer performs no timer requests.
-- Read-only action suppression and hidden OPSEC/corporation records; adapter permission tests and CSRF-protected refresh in the browser.
-- Synthetic parallel/directed connections: distinct curves, visible arrows outside measured rectangles, theme contrast.
-- 321 Django tests passed; JavaScript map/distribution geometry suites passed. Python formatting and lint checked for changed files.
-
-To repeat browser coverage, use a **fresh disposable AA5 test database**, with `modeltranslation` and `eve_sde` installed and migrated. Never run the fixture on a production/imported SDE database: it creates synthetic EVE IDs and authenticated test sessions.
+From a source checkout with Redis, Node.js 20+ and tox installed, run the suite
+on both versions as follows.
 
 ```sh
-MAP_ALLOW_SYNTHETIC_SEED=1 python manage.py shell < structuretimers/tests/browser/seed_regional_map.py
-python manage.py runserver 127.0.0.1:8782
-# In an environment with Playwright and Chromium installed:
-MAP_BASE_URL=http://127.0.0.1:8782 node structuretimers/tests/browser/regional_map.cjs
-MAP_BASE_URL=http://127.0.0.1:8782 node structuretimers/tests/browser/map_preferences.cjs
-python manage.py test structuretimers.tests.test_regional_map
-node --test structuretimers/tests/js/*.cjs
+tox --notest -e py312-aa56-sde20,py312-aa60-sde20
+npm install --prefix .tox/browser --no-save --ignore-scripts playwright@1.62.1
+export NODE_PATH="$PWD/.tox/browser/node_modules"
+"$NODE_PATH/.bin/playwright" install --only-shell chromium
+export DJANGO_SETTINGS_MODULE=testauth.settings_aa5.local
+.tox/py312-aa56-sde20/bin/python -m django test testauth.browser_tests --noinput
+.tox/py312-aa60-sde20/bin/python -m django test testauth.browser_tests --noinput
 ```
 
-`MAP_THEME` selects `flatly`, `darkly` or `materia` for the preference/campaign suite; `MAP_CAMPAIGN_ID` selects a fresh campaign (default `1`). That suite reserves and completes its synthetic entries, so reset/reseed the disposable campaign before rerunning it.
-
-`MAP_SESSION_FILE` selects the local fixture session file (default `/tmp/structure-map-cookies.json`); `MAP_SCREENSHOT_DIR` selects screenshot output. Keep the session file private and delete the test database/sessions after testing.
+The eight scenarios cover range errors and retries, permissions, saved map
+preferences, vulnerability filters, campaign reservations, timer edits,
+archiving and restoring recon, tab refresh and fleet updates between users.
+Map checks use Flatly, Darkly and Materia at desktop and mobile widths.
 
 ## Remaining limitations
 
