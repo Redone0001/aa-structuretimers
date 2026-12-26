@@ -4,6 +4,8 @@
 
 from enum import IntEnum
 
+DATETIME_FORMAT = "%Y-%m-%d %H:%M"
+
 
 class EveCategoryId(IntEnum):
     ORBITAL = 46

@@ -6,11 +6,10 @@ from django.urls import reverse
 from django.utils.timezone import now
 from eveuniverse.tests.testdata.factories_2 import EveSolarSystemFactory
 
-from app_utils.testdata_factories import UserFactory
-from app_utils.testing import NoSocketsTestCase
-
 from structuretimers.models import ReconCampaign, ReconCampaignSystem, Structure
+from structuretimers.tests.testdata.auth import UserFactory
 from structuretimers.tests.testdata.factory import StructureFactory
+from structuretimers.tests.utils import NoSocketsTestCase
 
 
 class TestCampaignAdmin(NoSocketsTestCase):

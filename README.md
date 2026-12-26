@@ -5,7 +5,34 @@ regional battle map, Discord boards and timer federation. The Python package,
 Django app label and URL namespace are `structuretimers` again. The board is at
 `/structuretimers/`.
 
-## Upgrade to 4.2
+## Alliance Auth 5.6 and 6.0 preview
+
+This branch is **Structure Timers 4.3.0a1**. It supports AA 5.6 and later 5.x
+releases and targets the [AA 6.0.0a2 preview](https://pypi.org/project/allianceauth/6.0.0a2/).
+Use the [4.2 master branch](https://github.com/Redone0001/aa-structuretimers/tree/master)
+for the current AA 5 deployment.
+
+**Keep AA 5 for automatic aa-structures notifications.** The published
+[aa-structures 4.2.1](https://pypi.org/project/aa-structures/4.2.1/) requires
+AA below 6. Timer creation, viewing and sharing work without that optional app.
+Test AA 6 on a separate instance with compatible plugins.
+
+### Before moving an existing board to AA 6
+
+1. On AA 5.6 or later 5.x, finish any StratCom transfer described below. Keep
+   a separate backup. The raw StratCom tables refer to AA 5 database IDs.
+2. Install this branch on AA 5, run migrations and verify permissions, timers
+   and notification rules. For federated boards, coordinate the
+   [sharing upgrade](docs/timer-sync.md#install-and-configure) on all peers.
+3. Rehearse the AA 6 upgrade on a backup. Follow Auth’s upgrade instructions
+   for all installed apps. Resolve any removed-app migration records flagged by
+   Auth, including a retired StratCom installation, before continuing. Keep
+   Auth’s integrity checks enabled.
+4. Check restricted timers, operations and notifications again after migrating.
+   AA 6 moves character, corporation and alliance references to EVE IDs.
+   The app uses Auth’s migration for these references.
+
+## Restoring Structure Timers on AA 5
 
 Back up your database, configuration and environment. Stop Auth web processes,
 Celery workers and Beat before changing packages or copying data.
@@ -117,11 +144,16 @@ instance. A read-only replica receives timers through federation.
 
 ### Step 1 - Check Preconditions
 
-This branch supports **Alliance Auth 5 only** (`allianceauth>=5,<6`).
-Upgrade an existing Auth 4 installation to Auth 5 before installing this branch.
-CI tests Python 3.10, 3.11 and 3.12 against the Auth 5 / Django 5.2 test settings.
+This preview requires `allianceauth>=5.6,<6.1`. The CI matrix covers the
+following combinations and upgrades a populated AA 5.6 SQLite database to AA 6.
 
-Structure Timers 4.2 supports the SDE dependency range `>=0.2.0,<=2.0.0`, with
+| Alliance Auth | Django | Python tested |
+| --- | --- | --- |
+| 5.6.0 | 5.2 | 3.10, 3.11, 3.12 |
+| Latest compatible 5.x | 5.2 | 3.12 |
+| 6.0.0a2 (alpha) | 6.1 | 3.12, 3.14 |
+
+Structure Timers supports the SDE dependency range `>=0.2.0,<=2.0.0`, with
 CI explicitly testing both 0.2.0 and 2.0.0. Existing installations can keep 0.2.0.
 Upgrading to 2.0.0 requires its dependency updates, database migrations and an
 SDE reload; see the [SDE upgrade notes](docs/releases/3.5.1.md).
@@ -136,12 +168,20 @@ Alliance Auth’s built-in `allianceauth.timerboard` can also be installed. It k
 
 ### Step 2 - Install app
 
-Make sure you are in the virtual environment (venv) of your Alliance Auth installation. Install this fork in that environment, using your site’s deployment constraints if applicable.
+Activate the virtual environment of the target Auth installation. Keep your
+site’s existing dependency constraints. Pin the installed Auth version to
+avoid changing it when installing the timer app.
 
 ```bash
-python -m pip install --upgrade --no-cache-dir \
-  "aa-structuretimers @ git+https://github.com/Redone0001/aa-structuretimers.git@master"
+auth_version=$(python -c 'from importlib.metadata import version; print(version("allianceauth"))')
+python -m pip install "allianceauth==$auth_version" \
+  "aa-structuretimers @ git+https://github.com/Redone0001/aa-structuretimers.git@codex/aa-5.6-6.0"
+python -m pip check
 ```
+
+On an AA 6 preview instance the command pins the already installed alpha.
+Install and migrate Auth itself separately following the instructions for that
+release. Check the Python, Redis and plugin requirements first.
 
 ### Step 3 - Configure Structure Timers in local.py
 
@@ -558,10 +598,10 @@ its service using the existing bot configuration:
 python -m pip install --upgrade --no-deps "discordproxy @ git+https://github.com/Redone0001/discordproxy.git@41b0bbd0377bcb426f11675d59e45ddf14f0827a"
 ```
 
-Then upgrade in the Auth virtualenv and restart Auth/Celery workers and Beat:
+In the Auth virtualenv, follow [Step 2](#step-2---install-app), run the following
+commands and restart Auth, Celery workers and Beat.
 
 ```bash
-python -m pip install --upgrade --no-cache-dir "aa-structuretimers @ git+https://github.com/Redone0001/aa-structuretimers.git@master"
 python manage.py migrate
 python manage.py collectstatic --noinput
 ```

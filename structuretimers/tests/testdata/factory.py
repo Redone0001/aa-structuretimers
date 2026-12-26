@@ -6,6 +6,7 @@ import factory
 import factory.fuzzy
 
 from django.contrib.auth.models import User
+from django.utils.crypto import get_random_string
 from django.utils.timezone import now
 from eveuniverse.models import EveSolarSystem, EveType
 from eveuniverse.tests.testdata.factories_2 import (
@@ -18,8 +19,6 @@ from allianceauth.authentication.models import CharacterOwnership
 from allianceauth.eveonline.models import EveCharacter
 from allianceauth.tests.auth_utils import AuthUtils
 from allianceauth.timerboard.models import Timer as AuthTimer
-from app_utils.helpers import random_string
-from app_utils.testdata_factories import UserMainFactory
 
 from structuretimers.constants import EveCategoryId, EveGroupId
 from structuretimers.models import (
@@ -32,6 +31,7 @@ from structuretimers.models import (
     Timer,
     post_save,
 )
+from structuretimers.tests.testdata.auth import UserMainFactory
 
 T = TypeVar("T")
 
@@ -326,7 +326,7 @@ def create_staging_system(light_years=None, jumps=None, **kwargs):
 def create_discord_webhook(**kwargs):
     if "name" not in kwargs:
         while True:
-            name = f"dummy{random_string(8)}"
+            name = f"dummy{get_random_string(8)}"
             if not DiscordWebhook.objects.filter(name=name).exists():
                 break
         kwargs["name"] = name

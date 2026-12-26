@@ -11,7 +11,7 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ("eveonline", "0012_index_additions"),
+        ("eveonline", "0019_v5squash"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
         ("eveuniverse", "0002_load_eveunit"),
     ]

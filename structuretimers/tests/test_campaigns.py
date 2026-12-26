@@ -7,8 +7,6 @@ from django.test import Client
 from django.urls import reverse
 from eveuniverse.tests.testdata.factories_2 import EveSolarSystemFactory
 
-from app_utils.testing import NoSocketsTestCase
-
 from structuretimers.models import ReconCampaign, ReconCampaignSystem, Structure, Timer
 from structuretimers.tests.test_forms import make_owner
 from structuretimers.tests.testdata.factory import (
@@ -17,6 +15,7 @@ from structuretimers.tests.testdata.factory import (
     TimerFactory,
     UserWithAccessFactory,
 )
+from structuretimers.tests.utils import NoSocketsTestCase
 
 
 @patch(

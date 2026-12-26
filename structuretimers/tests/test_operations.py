@@ -8,10 +8,9 @@ from django.test import Client
 from django.urls import reverse
 from django.utils.timezone import now
 
-from app_utils.testing import NoSocketsTestCase
-
 from structuretimers.models import MapTimerState, Operation, Timer
 from structuretimers.tests.testdata.factory import TimerFactory, UserMainFactory
+from structuretimers.tests.utils import NoSocketsTestCase
 
 
 class TestOperations(NoSocketsTestCase):

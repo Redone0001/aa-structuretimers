@@ -1,6 +1,17 @@
 """Settings."""
 
-from app_utils.app_settings import clean_setting
+from django.conf import settings
+
+
+def clean_setting(name, default_value, min_value=0):
+    """Use typed defaults and retain an explicit None to disable retention."""
+    value = getattr(settings, name, default_value)
+    if value is None:
+        return None
+    if type(value) is not type(default_value):
+        return default_value
+    return value if isinstance(value, bool) else max(min_value, value)
+
 
 STRUCTURETIMERS_MAX_AGE_FOR_NOTIFICATIONS = clean_setting(
     "STRUCTURETIMERS_MAX_AGE_FOR_NOTIFICATIONS", 15

@@ -1,13 +1,12 @@
+from django.apps import apps
 from django.core.management.base import BaseCommand, CommandError
 from django.db.models import QuerySet
 from django.utils.timezone import now
 from eveuniverse.models import EveSolarSystem
 
 from allianceauth.timerboard.models import Timer as AuthTimer
-from app_utils.datetime import DATETIME_FORMAT
-from app_utils.django import app_labels
 
-from structuretimers.constants import EveTypeId
+from structuretimers.constants import DATETIME_FORMAT, EveTypeId
 from structuretimers.models import Timer
 
 _OBJECTIVE_MAP = {
@@ -163,7 +162,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        if "timerboard" not in app_labels():
+        if not apps.is_installed("allianceauth.timerboard"):
             raise CommandError("The Alliance Auth timerboard app is not installed.")
 
         auth_timers_qs = AuthTimer.objects.filter(eve_time__gt=now())

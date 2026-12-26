@@ -89,3 +89,6 @@ INSTALLED_APPS = ["modeltranslation"] + INSTALLED_APPS + ["eve_sde"]
 
 # Only the bearer-authenticated timer sync view opts out of AA's browser login.
 APPS_WITH_PUBLIC_VIEWS = ["structuretimers"]
+
+# Both Auth versions enqueue test tasks locally. Webhook queues still use Redis.
+BROKER_URL = "memory://"

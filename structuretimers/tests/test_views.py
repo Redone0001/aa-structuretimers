@@ -8,19 +8,13 @@ from django.http import HttpResponse
 from django.urls import reverse
 from django.utils.timezone import now
 
-from app_utils.testdata_factories import (
+from structuretimers.models import Operation, Timer
+from structuretimers.tests.test_forms import make_owner
+from structuretimers.tests.testdata.auth import (
     EveAllianceInfoFactory,
     EveCharacterFactory,
     EveCorporationInfoFactory,
 )
-from app_utils.testing import (
-    NoSocketsTestCase,
-    json_response_to_dict,
-    json_response_to_python,
-)
-
-from structuretimers.models import Operation, Timer
-from structuretimers.tests.test_forms import make_owner
 from structuretimers.tests.testdata.factory import (
     CitadelTypeFactory,
     DistancesFromStagingFactory,
@@ -33,6 +27,7 @@ from structuretimers.tests.testdata.factory import (
     UserWithCreateFactory,
     UserWithManageFactory,
 )
+from structuretimers.tests.utils import NoSocketsTestCase, json_response_to_dict
 
 MODELS_PATH = "structuretimers.models"
 
@@ -276,9 +271,7 @@ class TestTimerListData(NoSocketsTestCase):
     def test_should_return_corp_restricted_for_corp_member_only(self):
         # given
         user = UserWithAccessFactory()
-        ec = EveCorporationInfoFactory(
-            corporation_id=user.profile.main_character.corporation_id
-        )
+        ec = user.profile.main_character.corporation
         timer = TimerFactory(
             visibility=Timer.Visibility.CORPORATION, eve_corporation=ec
         )
@@ -295,9 +288,7 @@ class TestTimerListData(NoSocketsTestCase):
     def test_show_alliance_restricted_to_alliance_member(self):
         # given
         corp = EveCorporationInfoFactory(create_alliance=True)
-        ec = EveCharacterFactory(
-            corporation_id=corp.corporation_id, alliance_id=corp.alliance.alliance_id
-        )
+        ec = EveCharacterFactory(employer=corp)
         user = UserWithAccessFactory(main_character__character=ec)
         timer = TimerFactory(
             visibility=Timer.Visibility.ALLIANCE, eve_alliance=corp.alliance
@@ -493,7 +484,7 @@ class TestSelect2Views_SolarSystems(NoSocketsTestCase):
 
         # then
         self.assertEqual(response.status_code, HTTPStatus.OK)
-        data = json_response_to_python(response)
+        data = response.json()
         self.assertEqual(data, {"results": [{"id": 30004984, "text": "Abune"}]})
 
     def test_should_return_empty_solar_system_list(self):
@@ -507,7 +498,7 @@ class TestSelect2Views_SolarSystems(NoSocketsTestCase):
 
         # then
         self.assertEqual(response.status_code, HTTPStatus.OK)
-        data = json_response_to_python(response)
+        data = response.json()
         self.assertEqual(data, {"results": None})
 
 
@@ -603,7 +594,7 @@ class TestSelect2Views_StructureTypes(NoSocketsTestCase):
 
         # then
         self.assertEqual(response.status_code, HTTPStatus.OK)
-        data = json_response_to_python(response)
+        data = response.json()
         self.assertEqual(data, {"results": [{"id": 35832, "text": "Astrahus"}]})
 
     def test_should_return_empty_structure_types_list(self):
@@ -617,7 +608,7 @@ class TestSelect2Views_StructureTypes(NoSocketsTestCase):
 
         # then
         self.assertEqual(response.status_code, HTTPStatus.OK)
-        data = json_response_to_python(response)
+        data = response.json()
         self.assertEqual(data, {"results": None})
 
 

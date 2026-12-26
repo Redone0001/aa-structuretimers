@@ -6,13 +6,12 @@ from unittest.mock import Mock, patch
 
 from django.urls import reverse
 
-from app_utils.testing import NoSocketsTestCase
-
 from structuretimers.tests.testdata.factory import (
     StructureFactory,
     UserMainFactory,
     UserWithAccessFactory,
 )
+from structuretimers.tests.utils import NoSocketsTestCase
 
 
 @patch(

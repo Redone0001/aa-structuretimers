@@ -3,15 +3,14 @@ from http import HTTPStatus
 from django.test import override_settings
 from django.urls import reverse
 
-from app_utils.testdata_factories import (
+from structuretimers.admin import _get_multiselect_display
+from structuretimers.models import NotificationRule, StagingSystem, Timer
+from structuretimers.tests.testdata.auth import (
     EveAllianceInfoFactory,
     EveCorporationInfoFactory,
     UserFactory,
 )
-from app_utils.testing import NoSocketsTestCase
-
-from structuretimers.admin import _get_multiselect_display
-from structuretimers.models import NotificationRule, StagingSystem, Timer
+from structuretimers.tests.utils import NoSocketsTestCase
 
 from .testdata.factory import (
     DiscordWebhookFactory,

@@ -5,5 +5,5 @@ with Alliance Auth and Discord.
 # pylint: disable = invalid-name
 default_app_config = "structuretimers.apps.StructureTimersConfig"
 
-__version__ = "4.2.0"
+__version__ = "4.3.0a1"
 __title__ = "Structure Timers"

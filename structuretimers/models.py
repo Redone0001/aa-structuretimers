@@ -6,17 +6,21 @@ import datetime as dt
 import json
 from time import sleep
 from typing import List, Optional, Tuple
+from urllib.parse import urljoin
 
 import dhooks_lite
+from django_redis import get_redis_connection
 from multiselectfield import MultiSelectField
 from multiselectfield.utils import get_max_length
 from simple_mq import SimpleMQ
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
+from django.templatetags.static import static
 from django.urls import reverse
 from django.utils.timezone import now
 from django.utils.translation import gettext_lazy as _
@@ -30,10 +34,6 @@ from allianceauth.eveonline.models import (
     EveCorporationInfo,
 )
 from allianceauth.services.hooks import get_extension_logger
-from app_utils.allianceauth import get_redis_client
-from app_utils.datetime import DATETIME_FORMAT
-from app_utils.json import JSONDateTimeDecoder, JSONDateTimeEncoder
-from app_utils.urls import reverse_absolute, static_file_absolute_url
 
 from structuretimers import __title__, structures_bridge
 from structuretimers import sync_models as _sync_models  # noqa: F401
@@ -41,19 +41,27 @@ from structuretimers.app_settings import (
     STRUCTURETIMER_NOTIFICATION_SET_AVATAR,
     STRUCTURETIMERS_NOTIFICATIONS_ENABLED,
 )
+from structuretimers.constants import DATETIME_FORMAT
 from structuretimers.managers import (
     DistancesFromStagingManager,
     NotificationRuleManager,
     StructureManager,
     TimerManager,
 )
+from structuretimers.webhook_queue import decode_datetime, encode_datetime
 
 logger = get_extension_logger(__name__)
 
 
+def absolute_url(path: str) -> str:
+    """Resolve local links for Discord using the configured public site URL."""
+    callback = settings.ESI_SSO_CALLBACK_URL.partition("/sso/callback")[0]
+    return urljoin(getattr(settings, "SITE_URL", None) or callback, path)
+
+
 def default_avatar_url() -> str:
     """avatar url for all messages"""
-    return static_file_absolute_url("structuretimers/img/structuretimers_logo.png")
+    return absolute_url(static("structuretimers/img/structuretimers_logo.png"))
 
 
 def _task_calc_staging_system():
@@ -340,7 +348,7 @@ class DiscordWebhook(models.Model):
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
-        redis_client = get_redis_client()
+        redis_client = get_redis_connection("default")
         self._main_queue = SimpleMQ(redis_client, f"{__title__}_webhook_{self.pk}_main")
         self._error_queue = SimpleMQ(
             redis_client, f"{__title__}_webhook_{self.pk}_errors"
@@ -385,7 +393,7 @@ class DiscordWebhook(models.Model):
         if avatar_url:
             message["avatar_url"] = avatar_url
 
-        return self._main_queue.enqueue(json.dumps(message, cls=JSONDateTimeEncoder))
+        return self._main_queue.enqueue(json.dumps(message, default=encode_datetime))
 
     def send_queued_messages(self) -> int:
         """Send all messages in the queue to this webhook
@@ -398,7 +406,7 @@ class DiscordWebhook(models.Model):
         while True:
             message_json = self._main_queue.dequeue()
             if message_json:
-                message = json.loads(message_json, cls=JSONDateTimeDecoder)
+                message = json.loads(message_json, object_hook=decode_datetime)
                 logger.debug("Sending message to webhook %s", self)
                 if self.send_message_to_webhook(message):
                     message_count += 1
@@ -972,7 +980,7 @@ class Timer(StructureDetails):
 
         embed = dhooks_lite.Embed(
             title=title,
-            url=reverse_absolute("structuretimers:timer_list"),
+            url=absolute_url(reverse("structuretimers:timer_list")),
             description=description,
             thumbnail=dhooks_lite.Thumbnail(structure_icon_url),
             color=color,

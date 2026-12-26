@@ -6,8 +6,6 @@ from django.contrib import admin
 from django.contrib.auth.models import Permission
 from django.urls import reverse
 
-from app_utils.testing import NoSocketsTestCase
-
 from structuretimers.models import Operation, OperationRole, OperationRoleTemplate
 from structuretimers.operation_roster import roster_payload
 from structuretimers.tests import test_operations
@@ -15,6 +13,7 @@ from structuretimers.tests.testdata.factory import (
     EveSolarSystemFactory,
     UserMainFactory,
 )
+from structuretimers.tests.utils import NoSocketsTestCase
 
 
 class TestOperationRoster(NoSocketsTestCase):

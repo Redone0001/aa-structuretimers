@@ -14,23 +14,26 @@ classifiers = [
     "Environment :: Web Environment",
     "Framework :: Django",
     "Framework :: Django :: 5.2",
+    "Framework :: Django :: 6.1",
     "Intended Audience :: End Users/Desktop",
     "Operating System :: OS Independent",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Internet :: WWW/HTTP",
     "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
 ]
 dependencies = [
-    "allianceauth-app-utils>=1.33.2",
-    "allianceauth>=5,<6",
+    "allianceauth>=5.6,<6.1",
     "dhooks_lite>=1.1",
     "discordproxy @ git+https://github.com/Redone0001/discordproxy.git@41b0bbd0377bcb426f11675d59e45ddf14f0827a",
-    "django-eveuniverse>=2",
+    "django-eveuniverse>=2.3",
     "django-eveonline-sde>=0.2.0,<=2.0.0",
     "django-multiselectfield",
+    "django-redis>=5.4",
     "puremagic",
     "redis-simple-mq>=1.1",
     "requests",
@@ -39,7 +42,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-test = ["coverage", "factory_boy"]
+test = ["coverage", "factory_boy>=3.3"]
 
 [project.urls]
 Homepage = "https://github.com/Redone0001/aa-structuretimers"
@@ -65,7 +68,7 @@ sections = [
     "FIRSTPARTY",
     "LOCALFOLDER",
 ]
-known_allianceauth = ["allianceauth", "app_utils"]
+known_allianceauth = ["allianceauth"]
 known_django = ["django", "esi", "eveuniverse"]
 
 [tool.pylint.'MASTER']

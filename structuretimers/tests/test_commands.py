@@ -2,12 +2,11 @@ from io import StringIO
 from unittest import skipIf
 from unittest.mock import Mock, patch
 
+from django.apps import apps
 from django.core.management import call_command
 from eveuniverse.tests.testdata.factories_2 import EveTypeFactory
 
 from allianceauth.timerboard.models import Timer as AuthTimer
-from app_utils.django import app_labels
-from app_utils.testing import NoSocketsTestCase
 
 from structuretimers.constants import EveTypeId
 from structuretimers.management.commands.structuretimers_migrate_timers import (
@@ -19,13 +18,13 @@ from structuretimers.tests.testdata.factory import (
     EveSolarSystemLowSecFactory,
     UserWithAccessFactory,
 )
-from structuretimers.tests.utils import isolated_subtest
+from structuretimers.tests.utils import NoSocketsTestCase, isolated_subtest
 
 PACKAGE_PATH = "structuretimers.management.commands"
 MODELS_PATH = "structuretimers.models"
 
 
-@skipIf("timerboard" not in app_labels(), "timerboard not installed")
+@skipIf(not apps.is_installed("allianceauth.timerboard"), "timerboard not installed")
 @patch(MODELS_PATH + "._task_calc_timer_distances_for_all_staging_systems", Mock())
 @patch(MODELS_PATH + ".STRUCTURETIMERS_NOTIFICATIONS_ENABLED", False)
 class TestMigrateTimers(NoSocketsTestCase):

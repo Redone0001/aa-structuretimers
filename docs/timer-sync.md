@@ -21,9 +21,15 @@ not cascaded relay chains.
 
 ## Install and configure
 
-Upgrade both boards, then run `python manage.py migrate` and
-`python manage.py collectstatic --noinput`. Restart Auth and Celery workers/beat.
-The new migration is `0030_timer_federation`.
+**Upgrading from 4.2 or earlier** — let pending deliveries finish and pause
+sharing before upgrading both ends to 4.3. Older senders could use local
+database keys for corporations and alliances. Version 4.3 uses the same EVE
+organization IDs on AA 5 and AA 6. Check that the receiver has the required
+corporations and alliances, then re-enable and save each destination to queue
+a fresh copy of the scheduled timers.
+
+On both boards run `python manage.py migrate` and
+`python manage.py collectstatic --noinput`. Restart Auth, Celery workers and Beat.
 
 On every receiving board, add this to `local.py`, preserving any existing entries:
 

@@ -81,7 +81,7 @@ def changed(timer, deleted=False, destination=None, kick=True):
     timer = (
         type(timer)
         .objects.select_for_update()
-        .select_related("structure")
+        .select_related("structure", "eve_corporation", "eve_alliance")
         .get(pk=timer.pk)
     )
     if timer.sync_identities.filter(imported=True, owns_timer=True).exists():

@@ -2,9 +2,8 @@
 
 import math
 
-from app_utils.testing import NoSocketsTestCase
-
 from structuretimers.map_layouts import get_region_layout, region_layouts
+from structuretimers.tests.utils import NoSocketsTestCase
 
 
 class TestMapLayouts(NoSocketsTestCase):

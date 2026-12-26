@@ -7,8 +7,6 @@ from django.test import Client
 from django.urls import reverse
 from django.utils.timezone import now
 
-from app_utils.testing import NoSocketsTestCase
-
 from structuretimers.constants import EveTypeId
 from structuretimers.forms import ReconForm
 from structuretimers.models import Structure, Timer
@@ -21,6 +19,7 @@ from structuretimers.tests.testdata.factory import (
     UserWithCreateFactory,
     UserWithManageFactory,
 )
+from structuretimers.tests.utils import NoSocketsTestCase
 
 
 @patch(

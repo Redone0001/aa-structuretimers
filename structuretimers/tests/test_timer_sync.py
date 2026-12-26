@@ -297,6 +297,32 @@ class TimerSyncTests(TestCase):
         self.assertEqual(self.post().status_code, 200)
         self.assertTrue(self.imported().is_opsec)
 
+    def test_restricted_timers_use_eve_organization_ids_across_auth_versions(self):
+        pilot = self.actor.profile.main_character
+        self.local.eve_corporation = pilot.corporation
+        self.local.eve_alliance = pilot.alliance
+        self.local.visibility = Timer.Visibility.CORPORATION
+        data = serialize_timer(self.local)
+        self.assertEqual(data["corporation_id"], pilot.corporation_id)
+        self.assertEqual(data["alliance_id"], pilot.alliance_id)
+        self.payload["timer"] = {**data, "structure_name": "Partner structure"}
+        self.assertEqual(self.post().status_code, 200)
+        remote = self.imported()
+        self.assertEqual(remote.eve_corporation, pilot.corporation)
+        self.assertEqual(remote.eve_alliance, pilot.alliance)
+        self.assertIn(remote, Timer.objects.visible_to_user(self.actor))
+        self.assertNotIn(remote, Timer.objects.visible_to_user(UserWithCreateFactory()))
+
+    def test_matching_timer_cannot_be_adopted_for_a_different_corporation(self):
+        self.local.eve_corporation = self.actor.profile.main_character.corporation
+        self.local.visibility = Timer.Visibility.CORPORATION
+        self.local.save()
+        self.payload["timer"] = serialize_timer(self.local)
+        other = UserWithCreateFactory().profile.main_character
+        self.payload["timer"]["corporation_id"] = other.corporation_id
+        self.assertEqual(self.post().status_code, 409)
+        self.assertFalse(TimerSyncIdentity.objects.filter(imported=True).exists())
+
     def test_missing_corporation_restriction_is_not_silently_made_public(self):
         self.payload["timer"].update(visibility="CO", corporation_id=99999999)
         self.assertEqual(self.post().status_code, 422)

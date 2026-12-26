@@ -98,8 +98,13 @@ def serialize_timer(timer):
         "owner_name": timer.owner_name or "",
         "objective": timer.objective,
         "visibility": timer.visibility,
-        "corporation_id": timer.eve_corporation_id,
-        "alliance_id": timer.eve_alliance_id,
+        # Auth 5 uses local primary keys. Only EVE IDs travel between boards.
+        "corporation_id": (
+            timer.eve_corporation.corporation_id if timer.eve_corporation_id else None
+        ),
+        "alliance_id": (
+            timer.eve_alliance.alliance_id if timer.eve_alliance_id else None
+        ),
         "date": timer.date.astimezone(timezone.utc).replace(microsecond=0).isoformat(),
         "timer_type": timer.timer_type,
         "is_opsec": timer.is_opsec,
@@ -180,8 +185,10 @@ def _timer_values(data, key):
 
 def _relationships(data):
     """Organization restrictions must refer to existing local EVE organizations."""
-    corporation = EveCorporationInfo.objects.filter(pk=data["corporation_id"]).first()
-    alliance = EveAllianceInfo.objects.filter(pk=data["alliance_id"]).first()
+    corporation = EveCorporationInfo.objects.filter(
+        corporation_id=data["corporation_id"]
+    ).first()
+    alliance = EveAllianceInfo.objects.filter(alliance_id=data["alliance_id"]).first()
     if (
         data["visibility"] == "CO"
         and not corporation
@@ -214,7 +221,13 @@ def _matching_timer(data):
         )
     if matches:
         timer = matches[0]
-        if timer.is_opsec != data["is_opsec"] or timer.visibility != data["visibility"]:
+        current = serialize_timer(timer)
+        restrictions = ["is_opsec", "visibility"]
+        if timer.visibility == Timer.Visibility.CORPORATION:
+            restrictions.append("corporation_id")
+        if timer.visibility == Timer.Visibility.ALLIANCE:
+            restrictions.append("alliance_id")
+        if any(current[field] != data[field] for field in restrictions):
             raise SyncConflict("A matching timer has different access restrictions.")
         return timer
     return None

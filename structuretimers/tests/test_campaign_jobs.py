@@ -6,11 +6,10 @@ from django.core.cache import cache
 from django.urls import reverse
 from eveuniverse.tests.testdata.factories_2 import EveSolarSystemFactory
 
-from app_utils.testing import NoSocketsTestCase
-
 from structuretimers.campaign_jobs import enqueue_campaign_job, prepare_campaign
 from structuretimers.models import ReconCampaign, ReconCampaignSystem
 from structuretimers.tests.testdata.factory import UserWithAccessFactory
+from structuretimers.tests.utils import NoSocketsTestCase
 
 
 class TestCampaignJobs(NoSocketsTestCase):

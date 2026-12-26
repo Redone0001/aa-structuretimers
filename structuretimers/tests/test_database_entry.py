@@ -6,8 +6,6 @@ from unittest.mock import Mock, patch
 from django.urls import reverse
 from django.utils.timezone import now
 
-from app_utils.testing import NoSocketsTestCase
-
 from structuretimers.forms import ReconForm, TimerForm
 from structuretimers.models import Structure, Timer
 from structuretimers.tests.testdata.factory import (
@@ -16,6 +14,7 @@ from structuretimers.tests.testdata.factory import (
     UserMainFactory,
     UserWithCreateFactory,
 )
+from structuretimers.tests.utils import NoSocketsTestCase
 
 from .test_forms import FUTURE, create_form_data
 

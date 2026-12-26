@@ -29,9 +29,7 @@ from django.views.generic import (
     UpdateView,
 )
 
-from allianceauth.eveonline.evelinks import dotlan
 from allianceauth.services.hooks import get_extension_logger
-from app_utils.views import JSONResponseMixin, link_html, yesno_str
 
 from structuretimers import (
     __title__,
@@ -78,7 +76,6 @@ StandingsSyncView = lookup_views.StandingsSyncView
 add_standings_source = lookup_views.add_standings_source
 
 logger = get_extension_logger(__name__)
-DATETIME_FORMAT = "%Y-%m-%d %H:%M"
 MAX_HOURS_PASSED = 2
 
 
@@ -257,16 +254,14 @@ class TimerListView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
         return context
 
 
-class TimerListDataView(
-    LoginRequiredMixin, PermissionRequiredMixin, JSONResponseMixin, ListView
-):
+class TimerListDataView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
     """Produce timer list in JSON for AJAX call."""
 
     model = Timer
     permission_required = "structuretimers.basic_access"
 
     def render_to_response(self, context, **response_kwargs):
-        return self.render_to_json_response(context, **response_kwargs)
+        return JsonResponse(self.get_data(context), safe=False, **response_kwargs)
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -301,7 +296,7 @@ class TimerListDataView(
 
     def get_data(self, context):
         data = []
-        timers: Iterable[Timer] = self.object_list
+        timers: Iterable[Timer] = context["object_list"]
         for timer in timers:
             location = self._calc_location_for_timer(timer)
             distances, distance_text = self._calc_distance_for_timer(timer)
@@ -367,7 +362,7 @@ class TimerListDataView(
                     "assignment": self._calc_assignment(timer),
                     "assigned_character_name": "",
                     "visibility": visibility,
-                    "opsec_str": yesno_str(timer.is_opsec),
+                    "opsec_str": _("yes") if timer.is_opsec else _("no"),
                     "is_opsec": timer.is_opsec,
                     "is_passed": timer.date < now() if timer.date else None,
                     "is_important": timer.is_important,
@@ -469,10 +464,7 @@ class TimerListDataView(
 
     @staticmethod
     def _calc_location_for_timer(timer: Timer):
-        location = link_html(
-            dotlan.solar_system_url(timer.eve_solar_system.name),
-            timer.eve_solar_system.name,
-        )
+        location = structures_bridge.system_link(timer.eve_solar_system)
         if timer.location_details:
             location += format_html("<br><em>{}</em>", timer.location_details)
 

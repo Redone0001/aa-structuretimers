@@ -5,8 +5,6 @@ from unittest.mock import Mock, patch
 from django.urls import reverse
 from eveuniverse.tests.testdata.factories_2 import EveTypeFactory
 
-from app_utils.testing import NoSocketsTestCase
-
 from structuretimers.constants import EveGroupId, EveTypeId
 from structuretimers.models import Structure, Timer
 from structuretimers.tests.testdata.factory import (
@@ -14,6 +12,7 @@ from structuretimers.tests.testdata.factory import (
     StructureFactory,
     UserWithCreateFactory,
 )
+from structuretimers.tests.utils import NoSocketsTestCase
 
 from .test_forms import FUTURE, create_form_data, make_owner
 

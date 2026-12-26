@@ -3,13 +3,11 @@ from unittest.mock import patch
 
 from django.utils.timezone import now
 
-from app_utils.testdata_factories import (
+from structuretimers.models import NotificationRule, ScheduledNotification, Timer
+from structuretimers.tests.testdata.auth import (
     EveAllianceInfoFactory,
     EveCorporationInfoFactory,
 )
-from app_utils.testing import NoSocketsTestCase
-
-from structuretimers.models import NotificationRule, ScheduledNotification, Timer
 from structuretimers.tests.testdata.factory import (
     DiscordWebhookFactory,
     EveSolarSystemHighSecFactory,
@@ -20,6 +18,7 @@ from structuretimers.tests.testdata.factory import (
     ScheduledNotificationFactory,
     TimerFactory,
 )
+from structuretimers.tests.utils import NoSocketsTestCase
 
 MODULE_PATH = "structuretimers.models"
 

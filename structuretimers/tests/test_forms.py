@@ -6,8 +6,6 @@ from requests.exceptions import HTTPError, Timeout
 
 from django.utils.timezone import now
 
-from app_utils.testing import NoSocketsTestCase
-
 from structuretimers.constants import EveTypeId
 from structuretimers.forms import (
     FastTimerForm,
@@ -24,6 +22,7 @@ from structuretimers.tests.testdata.factory import (
     TimerFactory,
     UserWithAccessFactory,
 )
+from structuretimers.tests.utils import NoSocketsTestCase
 
 from .testdata import test_image_filename
 

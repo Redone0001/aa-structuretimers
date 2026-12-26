@@ -7,7 +7,6 @@ from django.urls import reverse
 from eveuniverse.models import EveSolarSystem, EveType
 
 from allianceauth.eveonline.models import EveCorporationInfo
-from app_utils.testing import NoSocketsTestCase
 
 from structuretimers import structures_bridge
 from structuretimers.forms import TimerForm
@@ -18,6 +17,7 @@ from structuretimers.tests.testdata.factory import (
     UserMainFactory,
     UserWithCreateFactory,
 )
+from structuretimers.tests.utils import NoSocketsTestCase
 
 from .test_forms import FUTURE, create_form_data
 

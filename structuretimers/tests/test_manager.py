@@ -4,15 +4,14 @@ from unittest.mock import patch
 from django.db.models import QuerySet
 from django.utils.timezone import now
 
-from app_utils.testdata_factories import EveCorporationInfoFactory
-from app_utils.testing import NoSocketsTestCase, queryset_pks
-
 from structuretimers.models import NotificationRule, Timer
+from structuretimers.tests.testdata.auth import EveCorporationInfoFactory
 from structuretimers.tests.testdata.factory import (
     DiscordWebhookFactory,
     NotificationRuleFactory,
     TimerFactory,
 )
+from structuretimers.tests.utils import NoSocketsTestCase, queryset_pks
 
 MODELS_PATH = "structuretimers.models"
 

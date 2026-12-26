@@ -7,14 +7,13 @@ from django.urls import reverse
 from esi.models import Token
 from eveuniverse.helpers import EveEntityNameResolver
 
-from app_utils.testing import NoSocketsTestCase
-
 from structuretimers import standings
 from structuretimers.models import Organization, StandingsSource
 from structuretimers.tests.testdata.factory import (
     UserMainFactory,
     UserWithAccessFactory,
 )
+from structuretimers.tests.utils import NoSocketsTestCase
 
 CORP = Organization.Category.CORPORATION
 ALLIANCE = Organization.Category.ALLIANCE

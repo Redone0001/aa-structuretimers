@@ -50,12 +50,18 @@ jobs:
           tox -e pylint
 
   test:
+    name: ${{ matrix.runtime.tox }}-sde${{ matrix.sde-version }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        django-version: ["52"]
-        python-version: ["10", "11", "12"]
+        runtime:
+          - {python: "3.10", tox: py310-aa56}
+          - {python: "3.11", tox: py311-aa56}
+          - {python: "3.12", tox: py312-aa56}
+          - {python: "3.12", tox: py312-aa5}
+          - {python: "3.12", tox: py312-aa60}
+          - {python: "3.14", tox: py314-aa60}
         sde-version: ["02", "20"]
     steps:
       - name: Checkout code
@@ -64,7 +70,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
-          python-version: "3.${{ matrix.python-version }}"
+          python-version: ${{ matrix.runtime.python }}
 
       - name: Install redis
         uses: shogo82148/actions-setup-redis@v1
@@ -77,7 +83,7 @@ jobs:
       - name: Run Tests
         run: |
           pip install tox
-          tox -e py3${{ matrix.python-version }}-django${{ matrix.django-version }}-sde${{ matrix.sde-version }}
+          tox -e ${{ matrix.runtime.tox }}-sde${{ matrix.sde-version }}
 
       - name: Upload Coverage to Codecov
         uses: codecov/codecov-action@v6
@@ -86,8 +92,12 @@ jobs:
           slug: AllianceAuth-Apps/aa-structuretimers
 
   coexist:
-    name: StratCom transfer and aa-structures notifications
+    name: Integration (${{ matrix.environment }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [coexist-sde02, coexist-sde20, structures, upgrade]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -96,10 +106,15 @@ jobs:
       - uses: shogo82148/actions-setup-redis@v1
         with:
           redis-version: latest
-      - name: Test notification delivery and upgrades
+      - run: pip install tox
+      - name: Test StratCom transfer or aa-structures notifications on AA 5
+        if: matrix.environment != 'upgrade'
+        run: tox -e ${{ matrix.environment }}
+      - name: Upgrade a populated AA 5.6 database to AA 6.0
+        if: matrix.environment == 'upgrade'
         run: |
-          pip install tox
-          tox -e coexist-sde02,coexist-sde20,structures
+          tox --notest -e py312-aa56-sde20,py312-aa60-sde20
+          .tox/py312-aa56-sde20/bin/python -m testauth.upgrade .tox/py312-aa60-sde20/bin/python
 
   deployment-ready:
     name: deployment-ready

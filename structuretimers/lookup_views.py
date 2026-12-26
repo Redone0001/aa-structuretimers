@@ -19,8 +19,6 @@ from django.views.generic import ListView
 from esi.decorators import token_required
 from eveuniverse.models import EveEntity, EveSolarSystem, EveType
 
-from app_utils.views import JSONResponseMixin
-
 from . import destruction, information, owners, standings, structures_bridge
 from .models import Organization, StandingsSource, Structure, Timer
 from .selectors import supported_eve_types
@@ -56,7 +54,7 @@ class ReconActionView(LoginRequiredMixin, PermissionRequiredMixin, View):
         return JsonResponse({"error": "Unknown action"}, status=400)
 
 
-class Select2SolarSystemsView(JSONResponseMixin, ListView):
+class Select2SolarSystemsView(ListView):
     """Dynamically generated list of solar systems for select2 widget."""
 
     model = EveSolarSystem
@@ -81,7 +79,7 @@ class Select2SolarSystemsView(JSONResponseMixin, ListView):
 
     def render_to_response(self, context, **response_kwargs):
         """Return the select2 context as JSON."""
-        return self.render_to_json_response(context, **response_kwargs)
+        return JsonResponse(context, **response_kwargs)
 
 
 class StandingSetView(LoginRequiredMixin, PermissionRequiredMixin, View):
@@ -182,9 +180,7 @@ class Select2OwnersView(LoginRequiredMixin, PermissionRequiredMixin, View):
         return JsonResponse({"results": owners.autocomplete(request.GET.get("term"))})
 
 
-class Select2DatabaseEntriesView(
-    LoginRequiredMixin, PermissionRequiredMixin, JSONResponseMixin, ListView
-):
+class Select2DatabaseEntriesView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
     """Structures in the Database for the timer form's select2 picker."""
 
     permission_required = (
@@ -226,10 +222,10 @@ class Select2DatabaseEntriesView(
 
     def render_to_response(self, context, **response_kwargs):
         """Return the select2 context as JSON."""
-        return self.render_to_json_response(context, **response_kwargs)
+        return JsonResponse(context, **response_kwargs)
 
 
-class Select2StructureTypesView(JSONResponseMixin, ListView):
+class Select2StructureTypesView(ListView):
     """Dynamically generated list of types for select2 widget."""
 
     def get_queryset(self):
@@ -255,4 +251,4 @@ class Select2StructureTypesView(JSONResponseMixin, ListView):
 
     def render_to_response(self, context, **response_kwargs):
         """Return the select2 context as JSON."""
-        return self.render_to_json_response(context, **response_kwargs)
+        return JsonResponse(context, **response_kwargs)

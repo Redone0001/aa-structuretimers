@@ -6,12 +6,11 @@ from django.contrib.messages import get_messages
 from django.urls import reverse
 from esi.models import Scope, Token
 
-from app_utils.testdata_factories import UserFactory
-from app_utils.testing import NoSocketsTestCase
-
 from structuretimers import standings
 from structuretimers.models import Organization, StandingsSource, Timer
+from structuretimers.tests.testdata.auth import UserFactory
 from structuretimers.tests.testdata.factory import TimerFactory
+from structuretimers.tests.utils import NoSocketsTestCase
 
 
 @patch("structuretimers.models._task_calc_structure_distances", Mock())

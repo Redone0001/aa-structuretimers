@@ -19,12 +19,10 @@ from allianceauth.eveonline.models import EveAllianceInfo, EveCorporationInfo
 from allianceauth.services.hooks import get_extension_logger
 
 from . import owners, structures_bridge
-from .constants import EveGroupId, EveTypeId
+from .constants import DATETIME_FORMAT, EveGroupId, EveTypeId
 from .models import Structure, Timer
 
 logger = get_extension_logger(__name__)
-
-DATETIME_FORMAT = "%Y-%m-%d %H:%M"
 
 EVE_TIMER_DATE_FORMAT = "%Y.%m.%d %H:%M:%S"
 EVE_TIMER_UNTIL_PATTERN = re.compile(

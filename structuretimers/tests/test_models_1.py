@@ -10,9 +10,6 @@ from django.test import TestCase, override_settings
 from django.utils.timezone import now
 from eveuniverse.models import EveSolarSystem
 
-from app_utils.json import JSONDateTimeDecoder
-from app_utils.testing import NoSocketsTestCase
-
 from structuretimers import __title__
 from structuretimers.models import (
     NotificationRule,
@@ -21,6 +18,8 @@ from structuretimers.models import (
     Timer,
     _task_calc_staging_system,
 )
+from structuretimers.tests.utils import NoSocketsTestCase
+from structuretimers.webhook_queue import decode_datetime
 
 from .testdata.factory import (
     CitadelTypeFactory,
@@ -514,7 +513,7 @@ class TestDiscordWebhook(TestCase):
             ),
             1,
         )
-        message = json.loads(webhook._main_queue.dequeue(), cls=JSONDateTimeDecoder)
+        message = json.loads(webhook._main_queue.dequeue(), object_hook=decode_datetime)
         expected = {
             "content": "my_content",
             "embeds": [{"description": "my_description", "type": "rich"}],

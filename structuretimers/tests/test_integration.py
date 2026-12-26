@@ -8,8 +8,6 @@ from django.test import override_settings
 from django.urls import reverse
 from django.utils.timezone import now
 
-from app_utils.testing import NoSocketsTestCase
-
 from structuretimers.constants import EveTypeId
 from structuretimers.models import Organization, ScheduledNotification, Timer
 from structuretimers.tasks import send_test_message_to_webhook
@@ -26,6 +24,7 @@ from structuretimers.tests.testdata.factory import (
     UserWithCreateFactory,
     UserWithManageFactory,
 )
+from structuretimers.tests.utils import NoSocketsTestCase
 
 MODELS_PATH = "structuretimers.models"
 FORMS_PATH = "structuretimers.forms"

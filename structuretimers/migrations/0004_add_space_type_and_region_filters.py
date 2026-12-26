@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
     dependencies = [
         ("eveuniverse", "0007_evetype_description"),
-        ("eveonline", "0015_factions"),
+        ("eveonline", "0019_v5squash"),
         ("structuretimers", "0003_add_preliminary_timers"),
     ]
 

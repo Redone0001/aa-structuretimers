@@ -59,8 +59,7 @@ def move_records_to_structures(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        # Only the shared organization models are needed, including on Auth 4.
-        ("eveonline", "0015_factions"),
+        ("eveonline", "0019_v5squash"),
         ("eveuniverse", "0012_alter_evebloodline_eve_ship_type"),
         ("structuretimers", "0022_standings_source"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),

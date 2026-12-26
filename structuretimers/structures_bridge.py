@@ -17,7 +17,6 @@ from django.utils.html import format_html
 from eveuniverse.helpers import meters_to_ly
 
 from allianceauth.eveonline.evelinks import dotlan
-from app_utils.views import link_html
 
 #: Prefix for aa-structures row ids, so they never collide with Database records.
 ROW_PREFIX = "s-"
@@ -92,6 +91,15 @@ def get_structure(user: User, structure_id: int):
     return structures.filter(id=structure_id).first()
 
 
+def system_link(system):
+    """Render a safe Dotlan link for either source of structures."""
+    return format_html(
+        '<a href="{}" target="_blank" rel="noopener">{}</a>',
+        dotlan.solar_system_url(system.name),
+        system.name,
+    )
+
+
 def display_name(structure) -> str:
     """Format the type, name and system of an external structure."""
     return f'{structure.eve_type.name} "{structure.name}" in {structure.eve_solar_system.name}'
@@ -150,7 +158,7 @@ def database_rows(user: User, staging_system=None, visible_timers=None) -> list:
                 "source": "structures",
                 "location": format_html(
                     "{}<br>{}",
-                    link_html(dotlan.solar_system_url(system.name), system.name),
+                    system_link(system),
                     region.name,
                 ),
                 "distance": {"display": distance_text, "sort": light_years},

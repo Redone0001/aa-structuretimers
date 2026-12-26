@@ -10,8 +10,6 @@ from django.db import transaction
 from django.urls import reverse
 from django.utils.timezone import now
 
-from app_utils.testing import NoSocketsTestCase
-
 from structuretimers import destruction
 from structuretimers.models import (
     DiscordTimerboard,
@@ -32,6 +30,7 @@ from structuretimers.tests.testdata.factory import (
     TimerFactory,
     UserWithCreateFactory,
 )
+from structuretimers.tests.utils import NoSocketsTestCase
 from structuretimers.timerboard import render_board
 
 

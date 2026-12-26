@@ -7,13 +7,12 @@ from pathlib import Path
 from django.test import RequestFactory
 from django.utils import translation
 
-from app_utils.testing import NoSocketsTestCase
-
 from structuretimers.forms import ReconForm
 from structuretimers.tests.testdata.factory import (
     StructureFactory,
     UserWithCreateFactory,
 )
+from structuretimers.tests.utils import NoSocketsTestCase
 from structuretimers.views import TimerListView
 
 LOCALE_ROOT = Path(__file__).resolve().parents[1] / "locale"
