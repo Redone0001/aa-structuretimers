@@ -111,7 +111,7 @@ tox --notest -e py312-aa56-sde20,py312-aa60-sde20
 npm install --prefix .tox/browser --no-save --ignore-scripts playwright@1.62.1
 export NODE_PATH="$PWD/.tox/browser/node_modules"
 "$NODE_PATH/.bin/playwright" install --only-shell chromium
-export DJANGO_SETTINGS_MODULE=testauth.settings_aa5.local
+export DJANGO_SETTINGS_MODULE=testauth.browser_settings
 .tox/py312-aa56-sde20/bin/python -m django test testauth.browser_tests --noinput
 .tox/py312-aa60-sde20/bin/python -m django test testauth.browser_tests --noinput
 ```

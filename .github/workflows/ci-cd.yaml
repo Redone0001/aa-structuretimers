@@ -88,7 +88,7 @@ jobs:
       - name: Browser tests on AA 5.6 and 6.0
         if: matrix.sde-version == '20' && (matrix.runtime.tox == 'py312-aa56' || matrix.runtime.tox == 'py312-aa60')
         env:
-          DJANGO_SETTINGS_MODULE: testauth.settings_aa5.local
+          DJANGO_SETTINGS_MODULE: testauth.browser_settings
         run: |
           npm install --prefix "$RUNNER_TEMP/browser" --no-save --ignore-scripts playwright@1.62.1
           export NODE_PATH="$RUNNER_TEMP/browser/node_modules"

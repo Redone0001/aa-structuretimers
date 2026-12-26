@@ -12,13 +12,30 @@ async function openMap(browser, user) {
         name:'sessionid', value:cookies[user], domain:new URL(base).hostname, path:'/',
     }]);
     const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
+    page.on('pageerror', e => {
+        errors.push(e.message);
+        console.error(user, e.message);
+    });
+    page.on('response', response => {
+        const url = new URL(response.url());
+        if (url.origin === base && response.status() >= 400) {
+            console.error(user, response.status(), url.pathname);
+        }
+    });
     await page.route('https://images.evetech.net/**', route => route.abort());
     await page.goto(base + '/structuretimers/?tab=preliminary');
+    await page.locator('#tbl_manage_recon_filterSelect12').waitFor();
     await page.locator('#st-map-toggle').click();
-    const status = text => page.waitForFunction(
-        value => document.querySelector('#st-map-status').textContent.includes(value), text
-    );
+    const status = async text => {
+        try {
+            await page.waitForFunction(
+                value => document.querySelector('#st-map-status').textContent.includes(value), text
+            );
+        } catch (error) {
+            const actual = await page.locator('#st-map-status').textContent();
+            throw new Error(user + ' expected ' + text + ', received ' + actual, {cause:error});
+        }
+    };
     await status('3 match');
     return {page, errors, status, map: id => page.locator('#st-map-' + id)};
 }
