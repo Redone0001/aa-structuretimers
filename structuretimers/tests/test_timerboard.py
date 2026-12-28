@@ -82,12 +82,17 @@ class TimerboardTests(TestCase):
 
     def test_pagination_preserves_rows(self):
         for i in range(50):
-            self.timer(system_name=f"row{i:02d}")
+            self.timer(
+                system_name=f"row{i:02d}", structure_name=f"Site {i:02d} " + "*" * 240
+            )
         pages = render_board(self.board)
         self.assertGreater(len(pages), 1)
         self.assertTrue(all(len(page) <= 2000 for page in pages))
-        for i in range(50):
-            self.assertEqual("\n".join(pages).count(f"[row{i:02d}]("), 1)
+        rows = [line for page in pages for line in page.splitlines() if "<t:" in line]
+        self.assertEqual(len(rows), 50)
+        for i, row in enumerate(rows):
+            self.assertIn(f"[row{i:02d}](", row)
+            self.assertIn(f'"Site {i:02d} ', row)
 
     def test_blank_rows_separate_rolling_windows_not_calendar_days(self):
         current = dt.datetime(2030, 1, 1, 23, 0, tzinfo=dt.timezone.utc)
@@ -286,6 +291,33 @@ class TimerboardTests(TestCase):
             self.assertIn(f" • {expected} • ", page)
             structure.refresh_from_db()
             self.assertEqual(structure.name, name)
+
+    def test_structure_name_is_escaped_and_edits_the_existing_row(self):
+        from structuretimers.tests.testdata.factory import CitadelTypeFactory
+
+        timer = self.timer(
+            structure_type=CitadelTypeFactory(name="Fortizar"),
+            structure_name="  \n ",
+        )
+        sync_board(self.board)
+        message = self.board.messages.get()
+        self.assertIn(" • **Fortizar** • Armor • Undefined", message.content)
+
+        Timer.objects.filter(pk=timer.pk).update(
+            structure_name="North\n*Gate* @everyone"
+        )
+        sync_board(self.board)
+        message.refresh_from_db()
+        self.assertIn(
+            r' • **Fortizar** "North \*Gate\* @everyone" • Armor • Undefined',
+            message.content,
+        )
+        self.client.edit_channel_message.assert_called_once_with(
+            channel_id=123,
+            message_id=int(message.message_id),
+            content=message.content,
+            suppress_mentions=True,
+        )
 
     def test_all_objectives_are_displayed(self):
         for objective in Timer.Objective:

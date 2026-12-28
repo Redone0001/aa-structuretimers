@@ -50,9 +50,9 @@ def distance_label(light_years):
     return f"{text} {badge[0]}" if badge else text
 
 
-def clean_cell(value):
+def clean_cell(value, *, fallback="Unknown"):
     """Normalize and bound text, escaping Discord markup outside code blocks."""
-    value = " ".join(str(value or "Unknown").split()).replace("`", "'")
+    value = " ".join(str(value or fallback).split()).replace("`", "'")
     value = "".join(
         char for char in value if not unicodedata.category(char).startswith("C")
     )[:160]
@@ -90,6 +90,9 @@ def _timer_row(timer, date):
         structure_text = f"**{structure_text}**"
         if structure == "Keepstar":
             structure_text += " 🏰"
+    structure_name = clean_cell(timer.structure_name, fallback="")
+    if structure_name:
+        structure_text += f' "{structure_name}"'
     distance = distance_label(timer.distance_ly)
     distance = (
         distance.replace(" ", " LY • ", 1) if " " in distance else f"{distance} LY"
